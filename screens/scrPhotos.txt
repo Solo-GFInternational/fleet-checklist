@@ -305,11 +305,12 @@ Screens:
                                     Notify("Photo added", NotificationType.Success),
                                     RemoveIf(colPhotos, Type = varPhotoType && Item = varPhotoItem);
                                     Collect(colPhotos, {Img: camCheck.Stream, Type: varPhotoType, Item: varPhotoItem});
-                                    IfError(SaveData(colPhotos, "fcCheckPhotos"); true, Notify("Photo kept, but this phone is running out of space to save it. Finish the checklist before closing the app.", NotificationType.Warning));
-                                    Notify("Photo saved", NotificationType.Success);
                                     Set(varPhotoType, Blank());
                                     Set(varPhotoItem, Blank());
-                                    Back())
+                                    Back();
+                                    Notify("Photo saved", NotificationType.Success);
+                                    // after going back: writing all photos to the phone is the slow part
+                                    IfError(SaveData(colPhotos, "fcCheckPhotos"); true, Notify("Photo kept, but this phone is running out of space to save it. Finish the checklist before closing the app.", NotificationType.Warning)))
                         - btnSwitchCam:
                             Control: Classic/Button@2.2.0
                             Properties:

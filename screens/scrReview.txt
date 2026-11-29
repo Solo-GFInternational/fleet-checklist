@@ -1506,6 +1506,35 @@ Screens:
                         RadiusTopRight: =10
                         Size: =15
                         Text: ="Back to list"
+                  - btnRevRunPhotos:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(8, 144, 144, 1)
+                        BorderStyle: =BorderStyle.Solid
+                        BorderThickness: =2
+                        Color: =RGBA(0, 112, 112, 1)
+                        Fill: =RGBA(255, 255, 255, 1)
+                        FillPortions: =1
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =56
+                        HoverBorderColor: =RGBA(8, 144, 144, 1)
+                        HoverColor: =RGBA(0, 112, 112, 1)
+                        HoverFill: =RGBA(226, 243, 242, 1)
+                        LayoutMinWidth: =0
+                        OnSelect: |-
+                          =Set(varPhotoQuery, {Title: "Run sheet · " & ctxRun.Title & " · " & Text(ctxRun.RunDate, "dd mmm yyyy"), Source: "Run Sheet Details", RecId: 0, RunKey: Coalesce(ctxRun.RunKey, "-")});
+                          Navigate(scrReviewPhotos)
+                        PressedBorderColor: =RGBA(0, 112, 112, 1)
+                        PressedColor: =RGBA(0, 112, 112, 1)
+                        PressedFill: =RGBA(226, 243, 242, 1)
+                        RadiusBottomLeft: =10
+                        RadiusBottomRight: =10
+                        RadiusTopLeft: =10
+                        RadiusTopRight: =10
+                        Size: =15
+                        Text: ="Photos"
+                        Visible: =!IsBlank(ctxRun)
                   - btnVerifyRun:
                       Control: Classic/Button@2.2.0
                       Properties:

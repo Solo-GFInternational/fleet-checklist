@@ -1263,7 +1263,8 @@ Screens:
                         HoverColor: =RGBA(255, 255, 255, 1)
                         HoverFill: =RGBA(0, 112, 112, 1)
                         OnSelect: |-
-                          =UpdateContext({ctxDeclSaved: IfError(
+                          =UpdateContext({ctxSubmitting: true});
+                          UpdateContext({ctxDeclSaved: IfError(
                               Patch('Driver Declarations', Defaults('Driver Declarations'), {
                                       Title: User().FullName,
                                       field_0: Now(),
@@ -1286,6 +1287,7 @@ Screens:
                                   }),
                               Notify("Declaration not saved: " & FirstError.Message, NotificationType.Error, 0);
                               Blank())});
+                          UpdateContext({ctxSubmitting: false});
                           If(!IsBlank(ctxDeclSaved),
                               If(CountIf([chkDecl01.Value, chkDecl02.Value, chkDecl03.Value, chkDecl04.Value, chkDecl05.Value, chkDecl06.Value, chkDecl07.Value, chkDecl08.Value, chkDecl09.Value, chkDecl10.Value, chkDecl11.Value, chkDecl12.Value, chkDecl13.Value, chkDecl14.Value], !Value) > 0,
                                   Notify("Declaration saved. Some declarations were not ticked: tell your Supervisor before you drive.", NotificationType.Warning, 0),
@@ -1300,3 +1302,79 @@ Screens:
                         RadiusTopRight: =10
                         Size: =15
                         Text: =If(!IsBlank(Trim(txtDeclEmpNo.Text)) && (CountIf([chkDecl01.Value, chkDecl02.Value, chkDecl03.Value, chkDecl04.Value, chkDecl05.Value, chkDecl06.Value, chkDecl07.Value, chkDecl08.Value, chkDecl09.Value, chkDecl10.Value, chkDecl11.Value, chkDecl12.Value, chkDecl13.Value, chkDecl14.Value], !Value) = 0 || !IsBlank(Trim(txtDeclComments.Text))), "Submit declaration", If(IsBlank(Trim(txtDeclEmpNo.Text)), "Enter your employee number", "Explain the unticked declarations in Comments"))
+      - conDeclBusy:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Height: =Parent.Height
+            Visible: =ctxSubmitting
+            Width: =Parent.Width
+            X: =0
+            Y: =0
+          Children:
+            - recDeclBusyShade:
+                Control: Rectangle@2.3.0
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 0)
+                  Fill: =RGBA(31, 41, 51, 0.6)
+                  Height: =Parent.Height
+                  OnSelect: =false
+                  Width: =Parent.Width
+                  X: =0
+                  Y: =0
+            - conDeclBusyCard:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  Fill: =RGBA(255, 255, 255, 1)
+                  Height: =196
+                  LayoutAlignItems: =LayoutAlignItems.Center
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutGap: =10
+                  LayoutJustifyContent: =LayoutJustifyContent.Center
+                  PaddingBottom: =20
+                  PaddingLeft: =20
+                  PaddingRight: =20
+                  PaddingTop: =20
+                  RadiusBottomLeft: =16
+                  RadiusBottomRight: =16
+                  RadiusTopLeft: =16
+                  RadiusTopRight: =16
+                  Width: =Min(Parent.Width - 64, 320)
+                  X: =(Parent.Width - Self.Width) / 2
+                  Y: =(Parent.Height - Self.Height) / 2
+                Children:
+                  - imgDeclBusySpinner:
+                      Control: Image@2.2.3
+                      Properties:
+                        AccessibleLabel: ="Working"
+                        Height: =56
+                        Image: |-
+                          ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'><circle cx='25' cy='25' r='20' fill='none' stroke='#E2F3F2' stroke-width='5'/><circle cx='25' cy='25' r='20' fill='none' stroke='#089090' stroke-width='5' stroke-linecap='round' stroke-dasharray='80 126'><animateTransform attributeName='transform' type='rotate' from='0 25 25' to='360 25 25' dur='0.9s' repeatCount='indefinite'/></circle></svg>")
+                        Width: =56
+                  - lblDeclBusyTitle:
+                      Control: Label@2.5.1
+                      Properties:
+                        Align: =Align.Center
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(0, 112, 112, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Bold
+                        Height: =28
+                        PaddingLeft: =0
+                        Size: =16
+                        Text: ="Submitting your declaration…"
+                        Width: =Parent.Width - 40
+                  - lblDeclBusySub:
+                      Control: Label@2.5.1
+                      Properties:
+                        Align: =Align.Center
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(96, 108, 118, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =40
+                        PaddingLeft: =0
+                        Size: =12
+                        Text: ="Please wait and keep the app open."
+                        Width: =Parent.Width - 40
+                        Wrap: =true

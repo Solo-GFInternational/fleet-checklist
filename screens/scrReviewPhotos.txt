@@ -1,0 +1,408 @@
+Screens:
+  scrReviewPhotos:
+    Properties:
+      Fill: =RGBA(243, 246, 246, 1)
+      LoadingSpinnerColor: =RGBA(8, 144, 144, 1)
+      OnVisible: |-
+        =UpdateContext({ctxBig: Blank()});
+        If(varRole in ["Reviewer", "Admin"],
+            ClearCollect(colRevPhotos,
+                Sort(
+                    If(!IsBlank(varPhotoQuery.RunKey),
+                        Filter('Fleet Photos', RunKey = varPhotoQuery.RunKey),
+                        Filter('Fleet Photos', RecordID = varPhotoQuery.RecId && SourceList.Value = varPhotoQuery.Source)),
+                    Created, SortOrder.Ascending)))
+    Children:
+      - conRevPhotos:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            Fill: =RGBA(243, 246, 246, 1)
+            Height: =Parent.Height
+            LayoutAlignItems: =LayoutAlignItems.Stretch
+            LayoutDirection: =LayoutDirection.Vertical
+            LayoutGap: =0
+            Visible: =varRole in ["Reviewer", "Admin"]
+            Width: =Parent.Width
+          Children:
+            - conRevPhotosHeader:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  Fill: =RGBA(255, 255, 255, 1)
+                  FillPortions: =0
+                  Height: =84
+                  LayoutAlignItems: =LayoutAlignItems.Center
+                  LayoutDirection: =LayoutDirection.Horizontal
+                  LayoutGap: =12
+                  LayoutMinHeight: =84
+                  LayoutMinWidth: =16
+                  PaddingBottom: =14
+                  PaddingLeft: =12
+                  PaddingRight: =16
+                  PaddingTop: =14
+                Children:
+                  - icoRevPhotosBack:
+                      Control: Classic/Icon@2.5.0
+                      Properties:
+                        AccessibleLabel: ="Go back"
+                        Color: =RGBA(0, 112, 112, 1)
+                        Height: =40
+                        Icon: =Icon.ChevronLeft
+                        OnSelect: =Back()
+                        PaddingBottom: =8
+                        PaddingLeft: =8
+                        PaddingRight: =8
+                        PaddingTop: =8
+                        Tooltip: ="Go back"
+                        Width: =40
+                  - imgRevPhotosLogo:
+                      Control: Image@2.2.3
+                      Properties:
+                        AccessibleLabel: ="GF logo"
+                        Height: =48
+                        Image: ='gf-logo'
+                        ImagePosition: =ImagePosition.Fit
+                        Width: =48
+                  - conRevPhotosTitles:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        FillPortions: =1
+                        Height: =58
+                        LayoutAlignItems: =LayoutAlignItems.Stretch
+                        LayoutDirection: =LayoutDirection.Vertical
+                        LayoutGap: =2
+                        LayoutJustifyContent: =LayoutJustifyContent.Center
+                        LayoutMinHeight: =16
+                        LayoutMinWidth: =0
+                      Children:
+                        - lblRevPhotosTitle:
+                            Control: Label@2.5.1
+                            Properties:
+                              BorderStyle: =BorderStyle.None
+                              Color: =RGBA(0, 112, 112, 1)
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Bold
+                              Height: =28
+                              PaddingLeft: =0
+                              Size: =18
+                              Text: ="Driver photos"
+                        - lblRevPhotosSubtitle:
+                            Control: Label@2.5.1
+                            Properties:
+                              BorderStyle: =BorderStyle.None
+                              Color: =RGBA(96, 108, 118, 1)
+                              Font: =Font.'Segoe UI'
+                              Height: =22
+                              PaddingLeft: =0
+                              Size: =12
+                              Text: =varPhotoQuery.Title
+            - conRevPhotosStripe:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  Fill: =RGBA(255, 255, 255, 1)
+                  FillPortions: =0
+                  Height: =6
+                  LayoutAlignItems: =LayoutAlignItems.Stretch
+                  LayoutDirection: =LayoutDirection.Horizontal
+                  LayoutGap: =0
+                  LayoutMinHeight: =6
+                  LayoutMinWidth: =16
+                Children:
+                  - recRevPhotosStripe1:
+                      Control: Rectangle@2.3.0
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 0)
+                        Fill: =RGBA(8, 144, 144, 1)
+                        FillPortions: =1
+                        LayoutMinWidth: =0
+                        Height: =6
+                  - recRevPhotosStripe2:
+                      Control: Rectangle@2.3.0
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 0)
+                        Fill: =RGBA(0, 184, 216, 1)
+                        FillPortions: =1
+                        LayoutMinWidth: =0
+                        Height: =6
+                  - recRevPhotosStripe3:
+                      Control: Rectangle@2.3.0
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 0)
+                        Fill: =RGBA(248, 208, 0, 1)
+                        FillPortions: =1
+                        LayoutMinWidth: =0
+                        Height: =6
+                  - recRevPhotosStripe4:
+                      Control: Rectangle@2.3.0
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 0)
+                        Fill: =RGBA(160, 200, 80, 1)
+                        FillPortions: =1
+                        LayoutMinWidth: =0
+                        Height: =6
+            - conRevPhotosBody:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  Fill: =RGBA(243, 246, 246, 1)
+                  FillPortions: =1
+                  LayoutAlignItems: =LayoutAlignItems.Stretch
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutGap: =12
+                  LayoutMinHeight: =16
+                  LayoutMinWidth: =16
+                  PaddingBottom: =16
+                  PaddingLeft: =16
+                  PaddingRight: =16
+                  PaddingTop: =16
+                Children:
+                  - lblRevPhotosCount:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(31, 41, 51, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =24
+                        PaddingLeft: =0
+                        Size: =14
+                        Text: |-
+                          =If(IsEmpty(colRevPhotos),
+                              "No photos found. Photos upload after the form is saved, so if the driver had no signal they may arrive later.",
+                              CountRows(colRevPhotos) & If(CountRows(colRevPhotos) = 1, " photo", " photos") & ". Tap one to see it larger.")
+                        Wrap: =true
+                  - galRevPhotos:
+                      Control: Gallery@2.15.0
+                      Variant: BrowseLayout_Vertical_TwoTextOneImageVariant_ver5.0
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 0)
+                        Fill: =RGBA(243, 246, 246, 1)
+                        FillPortions: =1
+                        Items: =colRevPhotos
+                        ShowScrollbar: =false
+                        TemplatePadding: =6
+                        TemplateSize: =(Self.Width / 2) + 52
+                        Visible: =!IsEmpty(colRevPhotos)
+                        WrapCount: =2
+                      Children:
+                        - imgRevPhoto:
+                            Control: Image@2.2.3
+                            Properties:
+                              AccessibleLabel: =ThisItem.PhotoType.Value & " " & ThisItem.Item
+                              BorderColor: =RGBA(208, 216, 218, 1)
+                              BorderThickness: =1
+                              Fill: =RGBA(255, 255, 255, 1)
+                              Height: =Parent.TemplateWidth - 12
+                              Image: =ThisItem.Thumbnail.Large
+                              ImagePosition: =ImagePosition.Fill
+                              OnSelect: |-
+                                =UpdateContext({ctxBig: ThisItem})
+                              RadiusBottomLeft: =8
+                              RadiusBottomRight: =8
+                              RadiusTopLeft: =8
+                              RadiusTopRight: =8
+                              Width: =Parent.TemplateWidth - 12
+                              X: =0
+                              Y: =0
+                        - lblRevPhotoItem:
+                            Control: Label@2.5.1
+                            Properties:
+                              Color: =RGBA(31, 41, 51, 1)
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =44
+                              OnSelect: |-
+                                =UpdateContext({ctxBig: ThisItem})
+                              PaddingLeft: =2
+                              Size: =12
+                              Text: =ThisItem.PhotoType.Value & If(IsBlank(ThisItem.Item) || ThisItem.Item = ThisItem.PhotoType.Value, "", " · " & ThisItem.Item)
+                              VerticalAlign: =VerticalAlign.Top
+                              Width: =Parent.TemplateWidth - 12
+                              Wrap: =true
+                              X: =0
+                              Y: =Parent.TemplateWidth - 8
+            - conRevPhotosFooter:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  DropShadow: =DropShadow.Light
+                  Fill: =RGBA(255, 255, 255, 1)
+                  FillPortions: =0
+                  Height: =88
+                  LayoutAlignItems: =LayoutAlignItems.Center
+                  LayoutDirection: =LayoutDirection.Horizontal
+                  LayoutGap: =12
+                  LayoutMinHeight: =16
+                  LayoutMinWidth: =16
+                  PaddingBottom: =16
+                  PaddingLeft: =16
+                  PaddingRight: =16
+                  PaddingTop: =16
+                Children:
+                  - btnRevPhotosBack:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(8, 144, 144, 1)
+                        BorderStyle: =BorderStyle.Solid
+                        BorderThickness: =2
+                        Color: =RGBA(0, 112, 112, 1)
+                        Fill: =RGBA(255, 255, 255, 1)
+                        FillPortions: =1
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =56
+                        HoverBorderColor: =RGBA(8, 144, 144, 1)
+                        HoverColor: =RGBA(0, 112, 112, 1)
+                        HoverFill: =RGBA(226, 243, 242, 1)
+                        LayoutMinWidth: =0
+                        OnSelect: =Back()
+                        PressedBorderColor: =RGBA(0, 112, 112, 1)
+                        PressedColor: =RGBA(0, 112, 112, 1)
+                        PressedFill: =RGBA(226, 243, 242, 1)
+                        RadiusBottomLeft: =10
+                        RadiusBottomRight: =10
+                        RadiusTopLeft: =10
+                        RadiusTopRight: =10
+                        Size: =15
+                        Text: ="Back to review"
+      - conRevPhotoBig:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            Fill: =RGBA(31, 41, 51, 1)
+            Height: =Parent.Height
+            LayoutAlignItems: =LayoutAlignItems.Stretch
+            LayoutDirection: =LayoutDirection.Vertical
+            LayoutGap: =12
+            LayoutMinHeight: =16
+            LayoutMinWidth: =16
+            PaddingBottom: =16
+            PaddingLeft: =16
+            PaddingRight: =16
+            PaddingTop: =16
+            Visible: =!IsBlank(ctxBig)
+            Width: =Parent.Width
+            X: =0
+            Y: =0
+          Children:
+            - lblRevPhotoBigTitle:
+                Control: Label@2.5.1
+                Properties:
+                  AutoHeight: =true
+                  BorderStyle: =BorderStyle.None
+                  Color: =RGBA(255, 255, 255, 1)
+                  FillPortions: =0
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Bold
+                  Height: =32
+                  PaddingLeft: =0
+                  Size: =16
+                  Text: =ctxBig.PhotoType.Value & If(IsBlank(ctxBig.Item) || ctxBig.Item = ctxBig.PhotoType.Value, "", " · " & ctxBig.Item)
+                  Wrap: =true
+            - lblRevPhotoBigWhen:
+                Control: Label@2.5.1
+                Properties:
+                  BorderStyle: =BorderStyle.None
+                  Color: =RGBA(208, 216, 218, 1)
+                  FillPortions: =0
+                  Font: =Font.'Segoe UI'
+                  Height: =22
+                  PaddingLeft: =0
+                  Size: =12
+                  Text: ="Uploaded " & Text(ctxBig.Created, "dd mmm yyyy, hh:mm")
+            - imgRevPhotoBig:
+                Control: Image@2.2.3
+                Properties:
+                  AccessibleLabel: =lblRevPhotoBigTitle.Text
+                  FillPortions: =1
+                  Image: =ctxBig.Thumbnail.Large
+                  ImagePosition: =ImagePosition.Fit
+                  OnSelect: |-
+                    =UpdateContext({ctxBig: Blank()})
+            - conRevPhotoBigButtons:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =0
+                  Height: =56
+                  LayoutAlignItems: =LayoutAlignItems.Center
+                  LayoutDirection: =LayoutDirection.Horizontal
+                  LayoutGap: =12
+                  LayoutMinHeight: =16
+                  LayoutMinWidth: =16
+                Children:
+                  - btnRevPhotoFull:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(8, 144, 144, 1)
+                        BorderStyle: =BorderStyle.Solid
+                        BorderThickness: =2
+                        Color: =RGBA(0, 112, 112, 1)
+                        Fill: =RGBA(255, 255, 255, 1)
+                        FillPortions: =1
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =56
+                        HoverBorderColor: =RGBA(8, 144, 144, 1)
+                        HoverColor: =RGBA(0, 112, 112, 1)
+                        HoverFill: =RGBA(226, 243, 242, 1)
+                        LayoutMinWidth: =0
+                        OnSelect: =Launch(ctxBig.'Link to item')
+                        PressedBorderColor: =RGBA(0, 112, 112, 1)
+                        PressedColor: =RGBA(0, 112, 112, 1)
+                        PressedFill: =RGBA(226, 243, 242, 1)
+                        RadiusBottomLeft: =10
+                        RadiusBottomRight: =10
+                        RadiusTopLeft: =10
+                        RadiusTopRight: =10
+                        Size: =15
+                        Text: ="Full size"
+                  - btnRevPhotoClose:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 0)
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(255, 255, 255, 1)
+                        Fill: =RGBA(8, 144, 144, 1)
+                        FillPortions: =1
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =56
+                        HoverBorderColor: =RGBA(0, 0, 0, 0)
+                        HoverColor: =RGBA(255, 255, 255, 1)
+                        HoverFill: =RGBA(0, 112, 112, 1)
+                        LayoutMinWidth: =0
+                        OnSelect: |-
+                          =UpdateContext({ctxBig: Blank()})
+                        PressedBorderColor: =RGBA(0, 0, 0, 0)
+                        PressedColor: =RGBA(255, 255, 255, 1)
+                        PressedFill: =RGBA(0, 112, 112, 1)
+                        RadiusBottomLeft: =10
+                        RadiusBottomRight: =10
+                        RadiusTopLeft: =10
+                        RadiusTopRight: =10
+                        Size: =15
+                        Text: ="Close"
+      - lblRevPhotosNoAccess:
+          Control: Label@2.5.1
+          Properties:
+            Align: =Align.Center
+            Color: =RGBA(31, 41, 51, 1)
+            Fill: =RGBA(243, 246, 246, 1)
+            Font: =Font.'Segoe UI'
+            FontWeight: =FontWeight.Semibold
+            Height: =Parent.Height
+            OnSelect: =Navigate(scrHome)
+            PaddingLeft: =24
+            PaddingRight: =24
+            Size: =15
+            Text: ="Only Reviewers and Admins can see driver photos. Tap to go back to the Home screen."
+            Visible: =!(varRole in ["Reviewer", "Admin"])
+            Width: =Parent.Width
+            Wrap: =true
+            X: =0
+            Y: =0

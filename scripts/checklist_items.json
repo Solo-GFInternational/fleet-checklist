@@ -3,6 +3,11 @@
   "description": "Fleet Checklist items: single source for scrPreTrip, column scripts and the wording document. commentOn = the answer that requires a comment (and photos for photo 'multi'); the comment is saved as a row in the GF Fleet Checklist Defects list (no comment columns, so commentField is null). truckDate = the GF Fleet Trucks date column shown read-only (with Expired / Due within 30 days / OK) instead of the date picker and photo when the truck has that date.",
   "sections": [
     {
+      "key": "weekly",
+      "title": "Weekly checks",
+      "order": -1
+    },
+    {
       "key": "header",
       "title": "Truck and driver",
       "order": 0
@@ -331,7 +336,7 @@
       "truckType": "all",
       "required": true,
       "hidden": true,
-      "notes": "Removed 24 Nov 2026 (wording review: disregard)."
+      "notes": "Removed 24 Nov 2026 (wording review: disregard). SharePoint column deleted 29 Nov 2026: to bring the item back, re-create the column first."
     },
     {
       "order": 15,
@@ -437,7 +442,7 @@
       "truckType": "all",
       "required": false,
       "hidden": true,
-      "notes": "Removed at Krish Kumar's request (email, 24 Nov 2026); column kept."
+      "notes": "Removed at Krish Kumar's request (email, 24 Nov 2026); column kept. SharePoint column deleted 29 Nov 2026: to bring the item back, re-create the column first."
     },
     {
       "order": 20,
@@ -503,7 +508,7 @@
       "truckType": "all",
       "required": false,
       "hidden": true,
-      "notes": "Removed at Krish Kumar's request (email, 24 Nov 2026); column kept."
+      "notes": "Removed at Krish Kumar's request (email, 24 Nov 2026); column kept. SharePoint column deleted 29 Nov 2026: to bring the item back, re-create the column first."
     },
     {
       "order": 23,
@@ -523,7 +528,7 @@
       "truckType": "all",
       "required": false,
       "hidden": true,
-      "notes": "Removed at Krish Kumar's request (email, 24 Nov 2026); column kept."
+      "notes": "Removed at Krish Kumar's request (email, 24 Nov 2026); column kept. SharePoint column deleted 29 Nov 2026: to bring the item back, re-create the column first."
     },
     {
       "order": 24,
@@ -566,11 +571,11 @@
       "truckType": "all",
       "required": false,
       "hidden": true,
-      "notes": "Removed at Krish Kumar's request (email, 24 Nov 2026); column kept."
+      "notes": "Removed at Krish Kumar's request (email, 24 Nov 2026); column kept. SharePoint column deleted 29 Nov 2026: to bring the item back, re-create the column first."
     },
     {
-      "order": 26,
-      "section": "cabin",
+      "order": -0.2,
+      "section": "weekly",
       "field": "CabTilt",
       "isNew": true,
       "kind": "yesno",
@@ -589,8 +594,8 @@
       "notes": "Weekly, reviewer only: shown as done if a signed-off checklist for the same truck this week (Mon–Sun) has Yes."
     },
     {
-      "order": 27,
-      "section": "cabin",
+      "order": -0.1,
+      "section": "weekly",
       "field": "field_44",
       "isNew": false,
       "kind": "yesno",
@@ -737,7 +742,7 @@
       "truckType": "all",
       "required": true,
       "hidden": true,
-      "notes": "Removed 24 Nov 2026 (wording review: disregard)."
+      "notes": "Removed 24 Nov 2026 (wording review: disregard). SharePoint column deleted 29 Nov 2026: to bring the item back, re-create the column first."
     },
     {
       "order": 34,
@@ -897,7 +902,7 @@
       "truckType": "all",
       "required": true,
       "hidden": true,
-      "notes": "Removed 24 Nov 2026 (wording review: disregard)."
+      "notes": "Removed 24 Nov 2026 (wording review: disregard). SharePoint column deleted 29 Nov 2026: to bring the item back, re-create the column first."
     },
     {
       "order": 42,
@@ -1057,7 +1062,7 @@
       "truckType": "all",
       "required": true,
       "hidden": true,
-      "notes": "Moved from Engine and Transmission. Removed 24 Nov 2026 (wording review: disregard)."
+      "notes": "Moved from Engine and Transmission. Removed 24 Nov 2026 (wording review: disregard). SharePoint column deleted 29 Nov 2026: to bring the item back, re-create the column first."
     },
     {
       "order": 50,
@@ -1602,7 +1607,7 @@
       "truckType": "all",
       "required": false,
       "hidden": true,
-      "notes": "Removed from the screen (user, 24 Nov 2026); column kept."
+      "notes": "Removed from the screen (user, 24 Nov 2026); column kept. SharePoint column deleted 29 Nov 2026: to bring the item back, re-create the column first."
     },
     {
       "order": 76,
@@ -1622,7 +1627,7 @@
       "truckType": "all",
       "required": false,
       "hidden": true,
-      "notes": "Removed from the screen; column kept, unused."
+      "notes": "Removed from the screen; column kept, unused. SharePoint column deleted 29 Nov 2026: to bring the item back, re-create the column first."
     },
     {
       "order": 77,

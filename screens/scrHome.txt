@@ -13,7 +13,7 @@ Screens:
             Set(varRole, Coalesce(First(colRoleCache).Role, "None")));
         IfError(LoadData(colLocalRun, "fcRunHeader", true); true, false);
         IfError(LoadData(colSeenReview, "fcSeenReview", true); true, false);
-        Set(varTrucksLoaded, Connection.Connected && IfError(ClearCollect(colTrucks, ShowColumns(Filter('GF Fleet Trucks', ActiveYN = true), Title)); true, false));
+        Set(varTrucksLoaded, Connection.Connected && IfError(ClearCollect(colTrucks, ShowColumns(Filter('GF Fleet Trucks', ActiveYN = true), Title, TruckType)); true, false));
         If(varTrucksLoaded,
             IfError(SaveData(colTrucks, "fcTrucks"); true, false),
             IfError(LoadData(colTrucks, "fcTrucks", true); true, false));
@@ -27,27 +27,35 @@ Screens:
             If(!IsEmpty(colDraft) && IsEmpty(colPhotos), IfError(LoadData(colPhotos, "fcCheckPhotos", true); true, false)));
         If(IsEmpty(colPendingDefects), IfError(LoadData(colPendingDefects, "fcCheckRetry", true); true, false));
         If(IsEmpty(colPendingPhotos), IfError(LoadData(colPendingPhotos, "fcCheckRetryPhotos", true); true, false));
-        If(Connection.Connected && (!IsEmpty(colPendingDefects) || !IsEmpty(colPendingPhotos)),
+        // Background upload of checklist defects and photos (queued by the checklist's Submit, or left
+        // over from a run with no signal). One at a time; each sent photo leaves the queue and the queue is
+        // saved, so closing the app never sends a photo twice. varUploading stops a second run starting.
+        If(Connection.Connected && !varUploading && (!IsEmpty(colPendingDefects) || !IsEmpty(colPendingPhotos)),
+            Set(varUploading, true);
+            Set(varUploadTotal, CountRows(colPendingPhotos));
             ClearCollect(colRetryDefects, colPendingDefects);
-            ClearCollect(colRetryPhotos, colPendingPhotos);
             Clear(colPendingDefects);
-            Clear(colPendingPhotos);
             ForAll(colRetryDefects As d,
                 IfError(
                     Patch('GF Fleet Checklist Defects', Defaults('GF Fleet Checklist Defects'), {
                         Title: d.Title, ChecklistID: d.RecId, Truck: d.Truck, ItemField: d.ItemField,
                         Comment: d.Comment}); true,
                     Collect(colPendingDefects, d); false));
+            Clear(colRetryDefects);
+            IfError(SaveData(colPendingDefects, "fcCheckRetry"); true, false);
+            ClearCollect(colRetryPhotos, colPendingPhotos);
             ForAll(colRetryPhotos As p,
                 IfError(
                     'SaveFleetPhotos'.Run(p.Truck, p.Type, p.Item, p.RecId, "Fleet Checklist",
-                        {file: {name: "photo.jpg", contentBytes: p.Img}}); true,
-                    Collect(colPendingPhotos, p); false));
-            Clear(colRetryDefects);
+                        {file: {name: "photo.jpg", contentBytes: p.Img}});
+                    Remove(colPendingPhotos, LookUp(colPendingPhotos, RecId = p.RecId && Type = p.Type && Item = p.Item));
+                    IfError(SaveData(colPendingPhotos, "fcCheckRetryPhotos"); true, false); true,
+                    false));
             Clear(colRetryPhotos);
-            IfError(SaveData(colPendingDefects, "fcCheckRetry"); SaveData(colPendingPhotos, "fcCheckRetryPhotos"); true, false);
+            Set(varUploading, false);
             If(IsEmpty(colPendingDefects) && IsEmpty(colPendingPhotos),
-                Notify("Checklist photos and defect notes kept on this phone have now been sent", NotificationType.Success)))
+                If(varUploadTotal > 0, Notify("All checklist photos are uploaded", NotificationType.Success)),
+                Notify("Some photos didn't upload. They're kept on this phone and will send next time you open the app with signal.", NotificationType.Warning)))
     Children:
       - conHome:
           Control: GroupContainer@1.5.0
@@ -535,6 +543,28 @@ Screens:
                         Size: =13
                         Text: ="Your run sheet is saved on this phone but not submitted yet. Open Run sheet when you have signal and tap Upload now."
                         Visible: =varRole in ["Driver", "Reviewer", "Admin"] && !IsEmpty(colLocalRun) && First(colLocalRun).PendingSubmit
+                        Wrap: =true
+                  - lblHomeUploading:
+                      Control: Label@2.5.1
+                      Properties:
+                        PaddingBottom: =12
+                        PaddingTop: =12
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(31, 41, 51, 1)
+                        Fill: =If(varUploading, RGBA(226, 243, 242, 1), RGBA(254, 246, 204, 1))
+                        FillPortions: =0
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =56
+                        PaddingLeft: =14
+                        PaddingRight: =14
+                        Size: =13
+                        Text: |-
+                          =If(varUploading,
+                              "Uploading checklist photos: " & (varUploadTotal - CountRows(colPendingPhotos)) & " of " & varUploadTotal & " sent. You can keep using the app.",
+                              CountRows(colPendingPhotos) & If(CountRows(colPendingPhotos) = 1, " checklist photo is", " checklist photos are") & " waiting on this phone. " & If(Connection.Connected, "Go back to this screen to try again.", "They'll send when you have signal."))
+                        Visible: =!IsEmpty(colPendingPhotos)
                         Wrap: =true
                   - lblHomeActions:
                       Control: Label@2.5.1

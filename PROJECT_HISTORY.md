@@ -351,3 +351,9 @@ Work moved to a **Power Apps canvas app** over the SharePoint lists on the Fleet
 10. Krish's remaining meeting items: Trade Issue email (total vs actual quantity), Fleet Checklist to Excel/MEX email.
 11. Decide whether the fleet checklist and declaration need to work offline too.
 12. Rerun `create_trucks_list.js` (new due-date columns, Reviewers get edit) and have the office fill in the due dates.
+
+## Update 29 Nov 2026: removed checklist columns deleted
+
+- Submits failed with "An entry is required…" on hidden columns still marked required in SharePoint (Underneath greasing done, then PTO `field_8`).
+- The user deleted the Fleet Checklist columns of the 10 removed items: `field_8` PTO, `field_12` Battery isolator, `field_20` Truck and bin cables, `field_38` PPE, `field_41` Torch, `field_42` Raincoat and helmet, `field_45` Braking angle blocks, `field_47` Money bag, `field_48` Money box, `CabGlassPassenger`. Their past answers went with them. The removals themselves came from the 23 Nov meeting, Krish's 24 Nov email and the 24 Nov reviewed wording document; none of them asked for the columns to be deleted, so confirm the list with Krish in the wording session.
+- The items stay hidden in `scripts/checklist_items.json` (notes say the column is gone) and are out of `create_checklist_v2_columns.js`. Bringing one back means re-creating its column first.

@@ -12,7 +12,8 @@
                                        so the flow can wait until all of them have uploaded
     Run Sheets        / RunKey         the run's LocalKey, so the flow can find its invoice photos
 
-  It also indexes RunKey on Fleet Photos (the flow filters on it, and the library passes 5,000 files)
+  It also indexes RunKey and RecordID on Fleet Photos (the flow and the reviewers' photo screen
+  scrReviewPhotos filter on them, and the library passes 5,000 files)
   and RunSheetID on Run Sheet Details.
 
   After running it, add RunKey and StopKey as optional text inputs to the SaveFleetPhotos flow
@@ -41,7 +42,7 @@
     ['Run Sheets', 'RunKey', 'Run key', 'text'],
   ];
   // [list or library, internal name] to index
-  const INDEXES = [['Fleet Photos', 'RunKey'], ['Run Sheet Details', 'RunSheetID']];
+  const INDEXES = [['Fleet Photos', 'RunKey'], ['Fleet Photos', 'RecordID'], ['Run Sheet Details', 'RunSheetID']];
 
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const schema = (name, title, kind) => {

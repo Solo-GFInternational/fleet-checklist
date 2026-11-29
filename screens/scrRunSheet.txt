@@ -26,7 +26,7 @@ Screens:
                         HSEQComments: ThisRecord.HSEQComments}));
                 IfError(SaveData(colRunStops, "fcRunStops"); true, false));
             UpdateContext({ctxTab: If(varRunSheet.PendingSubmit, "End", "Stops")}));
-        UpdateContext({ctxReturned: Coalesce(varRunSheet.TimeReturned, ""), ctxDeparture: Coalesce(varRunSheet.ExpectedDeparture, ""), ctxTruckLocked: !IsBlank(varTruck), ctxInvBalanced: If(varRunSheet.PendingSubmit, varRunSheet.InvoiceBalanced, Blank()), ctxSyncing: false, ctxSyncError: ""});
+        UpdateContext({ctxReturned: Coalesce(varRunSheet.TimeReturned, ""), ctxDeparture: Coalesce(varRunSheet.ExpectedDeparture, ""), ctxTruckLocked: !IsBlank(varTruck), ctxInvBalanced: If(varRunSheet.PendingSubmit, varRunSheet.InvoiceBalanced, Blank()), ctxSyncing: false, ctxSubmitting: false, ctxSyncError: ""});
         UpdateContext({ctxEdit: Blank(), ctxTimeOut: "", ctxArrive: "", ctxStartOp: "", ctxCompleteOp: "", ctxCamSlot: 0, ctxCamShot: Blank()});
         UpdateContext({ctxStopKey: With({o: First(Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !(StopKey in colRunStops.LocalKey)))}, Coalesce(o.StopKey, Text(GUID())))});
         Reset(txtStopArriveHH);
@@ -462,7 +462,7 @@ Screens:
                                         ClearCollect(colLocalRun, varRunSheet);
                                         IfError(SaveData(colLocalRun, "fcRunHeader"); true, false);
                                         IfError(SaveData(colRunStops, "fcRunStops"); true, false));
-                                    UpdateContext({ctxSyncing: false, ctxSyncError: Coalesce(First(colSyncErrors).Msg, "")}))
+                                    UpdateContext({ctxSyncing: false, ctxSubmitting: false, ctxSyncError: Coalesce(First(colSyncErrors).Msg, "")}))
                               PressedBorderColor: =RGBA(0, 0, 0, 0)
                               PressedColor: =RGBA(255, 255, 255, 1)
                               PressedFill: =RGBA(0, 112, 112, 1)
@@ -742,7 +742,7 @@ Screens:
                               Height: =24
                               PaddingLeft: =0
                               Size: =14
-                              Text: ="Actual departure time"
+                              Text: ="Actual departure time *"
                         - conRunDeparture:
                             Control: GroupContainer@1.5.0
                             Variant: AutoLayout
@@ -1599,41 +1599,6 @@ Screens:
                               Text: |-
                                 =With({m: If(!IsBlank(lblStopStartOpVal.Text) && lblStopStartOpVal.Text <> "!" && !IsBlank(lblStopCompleteOpVal.Text) && lblStopCompleteOpVal.Text <> "!", Mod((Value(Left(lblStopCompleteOpVal.Text, 2)) * 60 + Value(Right(lblStopCompleteOpVal.Text, 2))) - (Value(Left(lblStopStartOpVal.Text, 2)) * 60 + Value(Right(lblStopStartOpVal.Text, 2))) + 1440, 1440))}, If(IsBlank(m), "Duration fills in from the op times.", "Duration: " & m & " minutes"))
                               Wrap: =true
-                        - lblStopCommentsLabel:
-                            Control: Label@2.5.1
-                            Properties:
-                              Wrap: =true
-                              AutoHeight: =true
-                              BorderStyle: =BorderStyle.None
-                              Color: =RGBA(31, 41, 51, 1)
-                              Font: =Font.'Segoe UI'
-                              FontWeight: =FontWeight.Semibold
-                              Height: =24
-                              PaddingLeft: =0
-                              Size: =14
-                              Text: ="HSEQ observations, issues, comments"
-                        - txtStopComments:
-                            Control: Classic/TextInput@2.3.2
-                            Properties:
-                              BorderColor: =RGBA(208, 216, 218, 1)
-                              BorderThickness: =1
-                              Color: =RGBA(31, 41, 51, 1)
-                              Default: =If(IsBlank(ctxEdit), "", ctxEdit.HSEQComments)
-                              Fill: =RGBA(255, 255, 255, 1)
-                              FocusedBorderColor: =RGBA(8, 144, 144, 1)
-                              FocusedBorderThickness: =2
-                              Font: =Font.'Segoe UI'
-                              Height: =104
-                              HintText: ="Hazards, quality issues, trade issues, fresh product temp…"
-                              HoverBorderColor: =RGBA(8, 144, 144, 1)
-                              Mode: =TextMode.MultiLine
-                              PaddingLeft: =12
-                              PressedBorderColor: =RGBA(8, 144, 144, 1)
-                              RadiusBottomLeft: =8
-                              RadiusBottomRight: =8
-                              RadiusTopLeft: =8
-                              RadiusTopRight: =8
-                              Size: =15
                         - lblStopTimeOutLabel:
                             Control: Label@2.5.1
                             Properties:
@@ -1773,6 +1738,41 @@ Screens:
                                              Text(Value(h), "00") & ":" & Text(Value(m), "00"), "!"))
                                     Visible: =false
                                     Width: =60
+                        - lblStopCommentsLabel:
+                            Control: Label@2.5.1
+                            Properties:
+                              Wrap: =true
+                              AutoHeight: =true
+                              BorderStyle: =BorderStyle.None
+                              Color: =RGBA(31, 41, 51, 1)
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =24
+                              PaddingLeft: =0
+                              Size: =14
+                              Text: ="HSEQ observations, issues, comments"
+                        - txtStopComments:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              BorderColor: =RGBA(208, 216, 218, 1)
+                              BorderThickness: =1
+                              Color: =RGBA(31, 41, 51, 1)
+                              Default: =If(IsBlank(ctxEdit), "", ctxEdit.HSEQComments)
+                              Fill: =RGBA(255, 255, 255, 1)
+                              FocusedBorderColor: =RGBA(8, 144, 144, 1)
+                              FocusedBorderThickness: =2
+                              Font: =Font.'Segoe UI'
+                              Height: =104
+                              HintText: ="Hazards, quality issues, trade issues, fresh product temp…"
+                              HoverBorderColor: =RGBA(8, 144, 144, 1)
+                              Mode: =TextMode.MultiLine
+                              PaddingLeft: =12
+                              PressedBorderColor: =RGBA(8, 144, 144, 1)
+                              RadiusBottomLeft: =8
+                              RadiusBottomRight: =8
+                              RadiusTopLeft: =8
+                              RadiusTopRight: =8
+                              Size: =15
                   - lblStopTempWarning:
                       Control: Label@2.5.1
                       Properties:
@@ -1994,7 +1994,7 @@ Screens:
                         DropShadow: =DropShadow.Light
                         Fill: =RGBA(255, 255, 255, 1)
                         FillPortions: =0
-                        Height: =642 + (lblEndDistance.Height - 22) + (lblEndBalanceQtyLabel.Height - 24) + (lblEndInvoiceBalancedLabel.Height - 24)
+                        Height: =642 - If(LookUp(colTrucks, Title = Coalesce(varRunSheet.Title, varTruck)).TruckType.Value = "Frozen", 92, 0) + (lblEndDistance.Height - 22) + (lblEndBalanceQtyLabel.Height - 24) + (lblEndInvoiceBalancedLabel.Height - 24)
                         LayoutAlignItems: =LayoutAlignItems.Stretch
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =8
@@ -2216,6 +2216,7 @@ Screens:
                               PaddingLeft: =0
                               Size: =14
                               Text: ="Temp on plug in (°C) *"
+                              Visible: =!(LookUp(colTrucks, Title = Coalesce(varRunSheet.Title, varTruck)).TruckType.Value = "Frozen")
                         - txtEndPlugInTemp:
                             Control: Classic/TextInput@2.3.2
                             Properties:
@@ -2229,6 +2230,7 @@ Screens:
                               Font: =Font.'Segoe UI'
                               Height: =52
                               HintText: ="e.g. -18"
+                              Visible: =!(LookUp(colTrucks, Title = Coalesce(varRunSheet.Title, varTruck)).TruckType.Value = "Frozen")
                               HoverBorderColor: =RGBA(8, 144, 144, 1)
                               PaddingLeft: =12
                               PressedBorderColor: =RGBA(8, 144, 144, 1)
@@ -2482,7 +2484,7 @@ Screens:
                           !IsBlank(Trim(txtRunArea.Text)) &&
                           IsMatch(Trim(txtRunInvoices.Text), "\d+") &&
                           IsMatch(Trim(txtRunStartMileage.Text), "\d+(\.\d+)?") &&
-                          lblRunDepartureVal.Text <> "!", DisplayMode.Edit, DisplayMode.Disabled)
+                          !IsBlank(lblRunDepartureVal.Text) && lblRunDepartureVal.Text <> "!", DisplayMode.Edit, DisplayMode.Disabled)
                         Fill: =RGBA(8, 144, 144, 1)
                         FillPortions: =1
                         LayoutMinWidth: =0
@@ -2542,7 +2544,7 @@ Screens:
                         RadiusTopRight: =10
                         Size: =15
                         Text: |-
-                          =If(!IsBlank(Trim(txtRunTruck.Text)) && !IsBlank(Trim(txtRunArea.Text)) && IsMatch(Trim(txtRunInvoices.Text), "\d+") && IsMatch(Trim(txtRunStartMileage.Text), "\d+(\.\d+)?") && lblRunDepartureVal.Text <> "!", If(IsBlank(varRunSheet), "Start run", "Save trip details"), "Fill in the fields marked *")
+                          =If(!IsBlank(Trim(txtRunTruck.Text)) && !IsBlank(Trim(txtRunArea.Text)) && IsMatch(Trim(txtRunInvoices.Text), "\d+") && IsMatch(Trim(txtRunStartMileage.Text), "\d+(\.\d+)?") && !IsBlank(lblRunDepartureVal.Text) && lblRunDepartureVal.Text <> "!", If(IsBlank(varRunSheet), "Start run", "Save trip details"), "Fill in the fields marked *")
                         Visible: =ctxTab = "Trip"
                   - btnCancelStopChange:
                       Control: Classic/Button@2.2.0
@@ -2684,7 +2686,7 @@ Screens:
                           IsMatch(Trim(txtEndMileage.Text), "\d+(\.\d+)?") &&
                           Value(txtEndMileage.Text) >= varRunSheet.StartMileage &&
                           IsMatch(Trim(txtEndAnalogTemp.Text), "-?\d+(\.\d+)?") &&
-                          IsMatch(Trim(txtEndPlugInTemp.Text), "-?\d+(\.\d+)?") &&
+                          (LookUp(colTrucks, Title = Coalesce(varRunSheet.Title, varTruck)).TruckType.Value = "Frozen" || IsMatch(Trim(txtEndPlugInTemp.Text), "-?\d+(\.\d+)?")) &&
                           IsMatch(Trim(txtEndBalanceQty.Text), "\d+") &&
                           !IsBlank(ctxInvBalanced), DisplayMode.Edit, DisplayMode.Disabled)
                         Fill: =RGBA(8, 144, 144, 1)
@@ -2701,13 +2703,14 @@ Screens:
                               TimeReturned: lblEndReturnedVal.Text,
                               EndMileage: Value(txtEndMileage.Text),
                               AnalogTemp: Value(txtEndAnalogTemp.Text),
-                              PlugInTemp: Value(txtEndPlugInTemp.Text),
+                              PlugInTemp: If(LookUp(colTrucks, Title = Coalesce(varRunSheet.Title, varTruck)).TruckType.Value = "Frozen", Value(""), Value(txtEndPlugInTemp.Text)),
                               BalanceQty: Value(txtEndBalanceQty.Text),
                               InvoiceBalanced: ctxInvBalanced,
                               PendingSubmit: true}));
                           ClearCollect(colLocalRun, varRunSheet);
                           IfError(SaveData(colLocalRun, "fcRunHeader"); true, false);
                           If(Connection.Connected,
+                              UpdateContext({ctxSubmitting: true});
                               Select(btnRunSync),
                               Notify("You're offline. The run sheet is saved on this phone. Tap Upload now when you have signal.", NotificationType.Warning, 0))
                         PressedBorderColor: =RGBA(0, 0, 0, 0)
@@ -2718,7 +2721,7 @@ Screens:
                         RadiusTopLeft: =10
                         RadiusTopRight: =10
                         Size: =15
-                        Text: =If(!IsBlank(varRunSheet) && CountRows(colRunStops) > 0 && !IsBlank(lblEndReturnedVal.Text) && lblEndReturnedVal.Text <> "!" && IsMatch(Trim(txtEndMileage.Text), "\d+(\.\d+)?") && Value(txtEndMileage.Text) >= varRunSheet.StartMileage && IsMatch(Trim(txtEndAnalogTemp.Text), "-?\d+(\.\d+)?") && IsMatch(Trim(txtEndPlugInTemp.Text), "-?\d+(\.\d+)?") && IsMatch(Trim(txtEndBalanceQty.Text), "\d+") && !IsBlank(ctxInvBalanced), "Submit run sheet", "Fill in the fields marked *")
+                        Text: =If(!IsBlank(varRunSheet) && CountRows(colRunStops) > 0 && !IsBlank(lblEndReturnedVal.Text) && lblEndReturnedVal.Text <> "!" && IsMatch(Trim(txtEndMileage.Text), "\d+(\.\d+)?") && Value(txtEndMileage.Text) >= varRunSheet.StartMileage && IsMatch(Trim(txtEndAnalogTemp.Text), "-?\d+(\.\d+)?") && (LookUp(colTrucks, Title = Coalesce(varRunSheet.Title, varTruck)).TruckType.Value = "Frozen" || IsMatch(Trim(txtEndPlugInTemp.Text), "-?\d+(\.\d+)?")) && IsMatch(Trim(txtEndBalanceQty.Text), "\d+") && !IsBlank(ctxInvBalanced), "Submit run sheet", "Fill in the fields marked *")
                         Visible: =ctxTab = "End"
       - conRunInvCamera:
           Control: GroupContainer@1.5.0
@@ -2861,8 +2864,8 @@ Screens:
                               OnSelect: |-
                                 =RemoveIf(colInvoicePhotos, RunKey = varRunSheet.LocalKey && StopKey = ctxStopKey && Slot = ctxCamSlot);
                                 Collect(colInvoicePhotos, {RunKey: varRunSheet.LocalKey, StopKey: ctxStopKey, Slot: ctxCamSlot, Img: ctxCamShot, Uploaded: false});
-                                IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); true, Notify("Photo kept, but this phone is running out of space to save it. Keep the app open until it uploads.", NotificationType.Warning));
-                                UpdateContext({ctxCamSlot: 0, ctxCamShot: Blank()})
+                                UpdateContext({ctxCamSlot: 0, ctxCamShot: Blank()});
+                                IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); true, Notify("Photo kept, but this phone is running out of space to save it. Keep the app open until it uploads.", NotificationType.Warning))
                               RadiusBottomLeft: =10
                               RadiusBottomRight: =10
                               RadiusTopLeft: =10
@@ -2975,3 +2978,79 @@ Screens:
                               Size: =15
                               Text: ="Cancel"
                               Visible: =true
+      - conRunBusy:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Height: =Parent.Height
+            Visible: =ctxSubmitting
+            Width: =Parent.Width
+            X: =0
+            Y: =0
+          Children:
+            - recRunBusyShade:
+                Control: Rectangle@2.3.0
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 0)
+                  Fill: =RGBA(31, 41, 51, 0.6)
+                  Height: =Parent.Height
+                  OnSelect: =false
+                  Width: =Parent.Width
+                  X: =0
+                  Y: =0
+            - conRunBusyCard:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  Fill: =RGBA(255, 255, 255, 1)
+                  Height: =196
+                  LayoutAlignItems: =LayoutAlignItems.Center
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutGap: =10
+                  LayoutJustifyContent: =LayoutJustifyContent.Center
+                  PaddingBottom: =20
+                  PaddingLeft: =20
+                  PaddingRight: =20
+                  PaddingTop: =20
+                  RadiusBottomLeft: =16
+                  RadiusBottomRight: =16
+                  RadiusTopLeft: =16
+                  RadiusTopRight: =16
+                  Width: =Min(Parent.Width - 64, 320)
+                  X: =(Parent.Width - Self.Width) / 2
+                  Y: =(Parent.Height - Self.Height) / 2
+                Children:
+                  - imgRunBusySpinner:
+                      Control: Image@2.2.3
+                      Properties:
+                        AccessibleLabel: ="Working"
+                        Height: =56
+                        Image: |-
+                          ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'><circle cx='25' cy='25' r='20' fill='none' stroke='#E2F3F2' stroke-width='5'/><circle cx='25' cy='25' r='20' fill='none' stroke='#089090' stroke-width='5' stroke-linecap='round' stroke-dasharray='80 126'><animateTransform attributeName='transform' type='rotate' from='0 25 25' to='360 25 25' dur='0.9s' repeatCount='indefinite'/></circle></svg>")
+                        Width: =56
+                  - lblRunBusyTitle:
+                      Control: Label@2.5.1
+                      Properties:
+                        Align: =Align.Center
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(0, 112, 112, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Bold
+                        Height: =28
+                        PaddingLeft: =0
+                        Size: =16
+                        Text: ="Sending your run sheet…"
+                        Width: =Parent.Width - 40
+                  - lblRunBusySub:
+                      Control: Label@2.5.1
+                      Properties:
+                        Align: =Align.Center
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(96, 108, 118, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =40
+                        PaddingLeft: =0
+                        Size: =12
+                        Text: ="Please wait and keep the app open."
+                        Width: =Parent.Width - 40
+                        Wrap: =true

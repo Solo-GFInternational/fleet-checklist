@@ -696,13 +696,17 @@ class Builder:
             sec = it['section']
             if sec != current:
                 current = sec
-                self.page_key = FIRST_PAGE if sec in ('header', FIRST_PAGE) else sec
+                # "weekly" (reviewer-only cabin tilt / greasing) opens page 1 so a reviewer meets it
+                # first; header + In the cabin follow on the same page (user's request, 29 Nov 2026)
+                self.page_key = FIRST_PAGE if sec in ('weekly', 'header', FIRST_PAGE) else sec
                 if self.page_key not in self.page_keys:
                     self.page_keys.append(self.page_key)
                 if sec != 'header':
                     sec_items = [i for i in items if i['section'] == sec]
                     review_shows = any(i['kind'] != 'photoOnly' for i in sec_items)
-                    self.add_heading(sec, sections[sec]['title'], None if review_shows else '!varReviewing')
+                    reviewer_only = all(i.get('answeredBy') == 'reviewer' for i in sec_items)
+                    self.add_heading(sec, sections[sec]['title'],
+                                     'varReviewing' if reviewer_only else None if review_shows else '!varReviewing')
             if it['kind'] != 'photoOnly' or sec == 'header':
                 self.review_pages.add(self.page_key)
             first_gate = len(self.missing)
@@ -750,6 +754,7 @@ class Builder:
             "ChecklistID = varCheck.ID)), Clear(colCheckDefects));",
             self.pages_formula() + ';',
             f'If(IsBlank(ctxSec), UpdateContext({{ctxPage: 1, ctxSec: {fx_str(FIRST_PAGE)}}}));',
+            'UpdateContext({ctxSubmitting: false});',
         ]
         if self.weekly:
             # The truck's latest 50 checklists come from SharePoint (truck filter + sort by ID are
@@ -804,9 +809,12 @@ class Builder:
         return ',\n'.join(rows)
 
     def submit_text(self):
+        """First thing still to do, with its section, e.g. "Answer: Horn working (In the cabin)";
+        "Submit" when nothing is missing. Shown in full above the buttons (lblPreTripProgress)."""
+        titles = {sec['key']: sec['title'] for sec in self.data['sections']}
         parts = []
-        for cond, msg, _k in self.missing:
-            parts.append(f'    {cond},\n        {msg},')
+        for cond, msg, k in self.missing:
+            parts.append(f'    {cond},\n        {msg} & {fx_str(" (" + titles.get(k, k) + ")")},')
         return 'If(\n' + '\n'.join(parts) + '\n    "Submit")'
 
     def signoff_onselect(self):
@@ -861,6 +869,7 @@ class Builder:
             f'With({{goKey: {self.first_missing_page()}}},\n'
             '    UpdateContext({ctxSec: goKey, ctxPage: LookUp(colPages, SecKey = goKey).PageNo}))'))
         out += footer.rstrip('\n').split('\n')
+        out += T_BUSY.rstrip('\n').split('\n')
         return '\n'.join(out) + '\n'
 
 
@@ -996,11 +1005,12 @@ T_CHROME = r'''    Children:
             Fill: =RGBA(255, 255, 255, 1)
             DataSource: ='Fleet Checklist'
             DefaultMode: =FormMode.New
-            Height: =Parent.Height - 90 - 146
+            Height: =Parent.Height - 90 - conPreTripFooter.Height
             Item: =varCheck
             NumberOfColumns: =1
             OnFailure: |-
-              =Notify("Not saved: " & frmPreTrip.Error, NotificationType.Error, 0)
+              =UpdateContext({ctxSubmitting: false});
+              Notify("Not saved: " & frmPreTrip.Error, NotificationType.Error, 0)
             OnSuccess: |-
               =If(varReviewing,
                   Notify("Sign-off saved", NotificationType.Success);
@@ -1016,31 +1026,99 @@ T_CHROME = r'''    Children:
                                   Title: name, ChecklistID: recId, Truck: varTruck, ItemField: f,
                                   Comment: c}); true,
                               Collect(colPendingDefects, {RecId: recId, Truck: varTruck, Title: name, ItemField: f, Comment: c}); false));
-                      ForAll(colPhotos,
-                          IfError(
-                              'SaveFleetPhotos'.Run(
-                                  Coalesce(varTruck, "Unknown"),
-                                  Coalesce(ThisRecord.Type, "Photo"),
-                                  Coalesce(ThisRecord.Item, ThisRecord.Type, "Photo"),
-                                  recId,
-                                  "Fleet Checklist",
-                                  {file: {name: "photo.jpg", contentBytes: ThisRecord.Img}}); true,
-                              Collect(colPendingPhotos, {RecId: recId, Truck: Coalesce(varTruck, "Unknown"),
-                                  Type: Coalesce(ThisRecord.Type, "Photo"), Item: Coalesce(ThisRecord.Item, ThisRecord.Type, "Photo"),
-                                  Img: ThisRecord.Img}); false));
+                      // photos upload in the background from scrHome (colPendingPhotos), so the driver isn't kept waiting
+                      Collect(colPendingPhotos, ForAll(colPhotos, {RecId: recId, Truck: Coalesce(varTruck, "Unknown"),
+                          Type: Coalesce(ThisRecord.Type, "Photo"), Item: Coalesce(ThisRecord.Item, ThisRecord.Type, "Photo"),
+                          Img: ThisRecord.Img}));
                       IfError(SaveData(colPendingDefects, "fcCheckRetry"); SaveData(colPendingPhotos, "fcCheckRetryPhotos"); true, false);
-                      If(IsEmpty(colPendingDefects) && IsEmpty(colPendingPhotos),
-                          Notify("Checklist saved", NotificationType.Success),
-                          Notify("Checklist saved. Some photos or defect notes did not upload; they are kept on this phone and sent when you next open the app with signal.", NotificationType.Warning, 0)));
+                      Notify(If(IsEmpty(colPendingPhotos), "Checklist saved", "Checklist saved. Photos are uploading in the background, you can carry on."), NotificationType.Success));
                   Clear(colPhotos);
                   Clear(colDraft);
                   IfError(SaveData(colDraft, "fcCheckDraft"); SaveData(colPhotos, "fcCheckPhotos"); true, false);
                   ResetForm(frmPreTrip);
-                  UpdateContext({ctxPage: 1, ctxSec: "licence"});
+                  UpdateContext({ctxPage: 1, ctxSec: "licence", ctxSubmitting: false});
                   Navigate(scrHome))
             Width: =Parent.Width
             Y: =90
           Children:
+'''
+
+T_BUSY = r'''      - conPreTripBusy:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Height: =Parent.Height
+            Visible: =ctxSubmitting
+            Width: =Parent.Width
+            X: =0
+            Y: =0
+          Children:
+            - recPreTripBusyShade:
+                Control: Rectangle@2.3.0
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 0)
+                  Fill: =RGBA(31, 41, 51, 0.6)
+                  Height: =Parent.Height
+                  OnSelect: =false
+                  Width: =Parent.Width
+                  X: =0
+                  Y: =0
+            - conPreTripBusyCard:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  Fill: =RGBA(255, 255, 255, 1)
+                  Height: =196
+                  LayoutAlignItems: =LayoutAlignItems.Center
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutGap: =10
+                  LayoutJustifyContent: =LayoutJustifyContent.Center
+                  PaddingBottom: =20
+                  PaddingLeft: =20
+                  PaddingRight: =20
+                  PaddingTop: =20
+                  RadiusBottomLeft: =16
+                  RadiusBottomRight: =16
+                  RadiusTopLeft: =16
+                  RadiusTopRight: =16
+                  Width: =Min(Parent.Width - 64, 320)
+                  X: =(Parent.Width - Self.Width) / 2
+                  Y: =(Parent.Height - Self.Height) / 2
+                Children:
+                  - imgPreTripBusySpinner:
+                      Control: Image@2.2.3
+                      Properties:
+                        AccessibleLabel: ="Working"
+                        Height: =56
+                        Image: |-
+                          ="data:image/svg+xml;utf8," & EncodeUrl("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'><circle cx='25' cy='25' r='20' fill='none' stroke='#E2F3F2' stroke-width='5'/><circle cx='25' cy='25' r='20' fill='none' stroke='#089090' stroke-width='5' stroke-linecap='round' stroke-dasharray='80 126'><animateTransform attributeName='transform' type='rotate' from='0 25 25' to='360 25 25' dur='0.9s' repeatCount='indefinite'/></circle></svg>")
+                        Width: =56
+                  - lblPreTripBusyTitle:
+                      Control: Label@2.5.1
+                      Properties:
+                        Align: =Align.Center
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(0, 112, 112, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Bold
+                        Height: =28
+                        PaddingLeft: =0
+                        Size: =16
+                        Text: ="Submitting your checklist…"
+                        Width: =Parent.Width - 40
+                  - lblPreTripBusySub:
+                      Control: Label@2.5.1
+                      Properties:
+                        Align: =Align.Center
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(96, 108, 118, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =40
+                        PaddingLeft: =0
+                        Size: =12
+                        Text: ="Please wait and keep the app open."
+                        Width: =Parent.Width - 40
+                        Wrap: =true
 '''
 
 T_TRUCKNO = r'''            - crdTruckNo:
@@ -2268,7 +2346,7 @@ T_FOOTER = r'''      - conPreTripFooter:
           Properties:
             DropShadow: =DropShadow.Light
             Fill: =RGBA(255, 255, 255, 1)
-            Height: =146
+            Height: =98 + conPreTripInfo.Height
             LayoutAlignItems: =LayoutAlignItems.Stretch
             LayoutDirection: =LayoutDirection.Vertical
             LayoutGap: =8
@@ -2278,7 +2356,7 @@ T_FOOTER = r'''      - conPreTripFooter:
             PaddingTop: =10
             Width: =Parent.Width
             X: =0
-            Y: =Parent.Height - 146
+            Y: =Parent.Height - Self.Height
           Children:
             - conPreTripProgress:
                 Control: GroupContainer@1.5.0
@@ -2303,7 +2381,7 @@ T_FOOTER = r'''      - conPreTripFooter:
                 Variant: AutoLayout
                 Properties:
                   FillPortions: =0
-                  Height: =48
+                  Height: =Max(48, lblPreTripProgress.Height)
                   LayoutAlignItems: =LayoutAlignItems.Center
                   LayoutDirection: =LayoutDirection.Horizontal
                   LayoutGap: =8
@@ -2312,15 +2390,20 @@ T_FOOTER = r'''      - conPreTripFooter:
                   - lblPreTripProgress:
                       Control: Label@2.5.1
                       Properties:
+                        AutoHeight: =true
                         BorderStyle: =BorderStyle.None
-                        Color: =RGBA(31, 41, 51, 1)
+                        Color: =If(!varReviewing && ctxPage >= CountRows(colPages) && lblPreTripMissing.Text <> "Submit", RGBA(196, 49, 75, 1), RGBA(31, 41, 51, 1))
                         FillPortions: =1
+                        LayoutMinWidth: =0
                         Font: =Font.'Segoe UI'
                         FontWeight: =FontWeight.Semibold
                         Height: =48
                         PaddingLeft: =0
                         Size: =13
-                        Text: ="Section " & ctxPage & " of " & CountRows(colPages) & " · " & LookUp(colPages, PageNo = ctxPage).SecTitle
+                        Text: |-
+                          =If(!varReviewing && ctxPage >= CountRows(colPages) && lblPreTripMissing.Text <> "Submit",
+                              "Still to do: " & lblPreTripMissing.Text,
+                              "Section " & ctxPage & " of " & CountRows(colPages) & " · " & LookUp(colPages, PageNo = ctxPage).SecTitle)
                         Wrap: =true
                   - lblPreTripToDo:
                       Control: Label@2.5.1
@@ -2338,6 +2421,13 @@ T_FOOTER = r'''      - conPreTripFooter:
 @@TODO_COUNT@@
                         Visible: =!varReviewing && ctxPage < CountRows(colPages) && !StartsWith(Self.Text, "0 ")
                         Width: =110
+                  - lblPreTripMissing:
+                      Control: Label@2.5.1
+                      Properties:
+                        Height: =0
+                        Text: |-
+@@SUBMIT_TEXT@@
+                        Visible: =false
                         Wrap: =true
                   - btnPreTripGoMissing:
                       Control: Classic/Button@2.2.0
@@ -2436,12 +2526,15 @@ T_FOOTER = r'''      - conPreTripFooter:
                         FillPortions: =1
                         Height: =56
                         OnSelect: |-
-                          =Set(varPhotoType, Blank());
-                          Set(varPhotoItem, Blank());
-                          Navigate(scrPhotos)
+                          =If(varReviewing,
+                              Set(varPhotoQuery, {Title: "Checklist · " & varCheck.field_1 & " · " & Text(varCheck.Created, "dd mmm yyyy"), Source: "Fleet Checklist", RecId: varCheck.ID, RunKey: ""});
+                              Navigate(scrReviewPhotos),
+                              Set(varPhotoType, Blank());
+                              Set(varPhotoItem, Blank());
+                              Navigate(scrPhotos))
                         Size: =15
-                        Text: ="Photos (" & CountRows(colPhotos) & ")"
-                        Visible: =!varReviewing
+                        Text: =If(varReviewing, "Photos", "Photos (" & CountRows(colPhotos) & ")")
+                        Visible: =true
                   - btnPreTripNext:
                       Control: Classic/Button@2.2.0
                       Properties:
@@ -2496,10 +2589,11 @@ T_FOOTER = r'''      - conPreTripFooter:
                         DisplayMode: =If(Self.Text = "Submit", DisplayMode.Edit, DisplayMode.Disabled)
                         FillPortions: =2
                         Height: =56
-                        OnSelect: =SubmitForm(frmPreTrip)
-                        Size: =If(Self.Text = "Submit", 15, 12)
-                        Text: |-
-@@SUBMIT_TEXT@@
+                        OnSelect: |-
+                          =UpdateContext({ctxSubmitting: true});
+                          SubmitForm(frmPreTrip)
+                        Size: =15
+                        Text: =If(lblPreTripMissing.Text = "Submit", "Submit", "Not ready yet")
                         Visible: =!varReviewing && ctxPage >= CountRows(colPages)
                   - btnSaveSignoff:
                       Control: Classic/Button@2.2.0

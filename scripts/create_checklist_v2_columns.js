@@ -23,6 +23,10 @@
       Underneath greasing done, items for the other truck type) are sent blank, and a column still
       required in SharePoint makes the whole checklist fail to save (found 27 Nov 2026).
 
+  Items hidden in the JSON whose columns were deleted (29 Nov 2026) are left out of ITEMS:
+  field_8, field_12, field_20, field_38, field_41, field_42, field_45, field_47, field_48,
+  CabGlassPassenger. Don't add them back unless the item is brought back.
+
   ITEMS is generated from scripts/checklist_items.json (field, proposed wording, new Yes/No column?).
   If the JSON changes, update ITEMS to match.
 
@@ -52,7 +56,6 @@
     ['field_23', "Cabin Doors / Windows / Locks (Functional)", false],
     ['field_24', "Front and rear windscreens free of cracks", false],
     ['CabGlassDriver', "Both sides window glass uncracked and winds freely", true],
-    ['CabGlassPassenger', "Passenger's window uncracked and winds freely", true],
     ['field_25', "Rear vision mirrors clean, uncracked and adjusted", false],
     ['field_26', "Both seat belts lock and release (working)", false],
     ['field_21', "Dashboard gauges and warning lights working", false],
@@ -61,7 +64,6 @@
     ['CabTilt', "Cabin tilt inspection done", true],
     ['field_10', "Battery water level at top mark", false],
     ['field_11', "Battery terminals tight and clean (no acid build up)", false],
-    ['field_12', "Battery isolator switch working", false],
     ['field_13', "Head / Fog Light (Left and Right) Functional", false],
     ['field_14', "Indicators (Left/Right & Front/Rear Truck) (Functional)", false],
     ['field_15', "Brake Lights (Left & Right, Truck) (Functional)", false],
@@ -69,7 +71,6 @@
     ['field_17', "Cabin interior light working", false],
     ['field_18', "Rear spotlight working", false],
     ['field_19', "Horn working", false],
-    ['field_20', "Truck and bin cables undamaged", false],
     ['field_22', "Electrical comments", false],
     ['field_32', "Tyres good, no steer-wheel retreads", false],
     ['field_33', "All wheel nuts and studs present", false],
@@ -84,21 +85,14 @@
     ['field_9', "Engine comments", false],
     ['field_27', "Springs, U-bolts and bin bolts secure", false],
     ['field_28', "Front and rear bumpers secure", false],
-    ['field_8', "PTO working with no leaks", false],
     ['field_29', "Body comments", false],
     ['field_30', "Foot brake and park brake working", false],
     ['field_37', "Cones and reflector triangle in truck", false],
-    ['field_38', "Your PPE with you", false],
     ['field_39', "Fire extinguisher in place and in date", false],
     ['field_40', "First aid box in truck and stocked", false],
-    ['field_41', "Torch working", false],
-    ['field_42', "Raincoat and helmet in truck", false],
     ['field_43', "Safety comments", false],
     ['field_44', "Underneath greasing done", false],
-    ['field_45', "Braking Angle Blocks (Present)", false],
     ['field_46', "Freezer and dry box locked", false],
-    ['field_47', "Money bag and lock in truck", false],
-    ['field_48', "Money box in the truck?", false],
     ['field_49', "General comments", false],
     ['AccCOFExpiry', "COF expiry date", false],
     ['AccBlowerServiceDue', "Blower service due date", false],

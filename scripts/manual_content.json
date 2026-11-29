@@ -478,7 +478,7 @@
         ],
         [
           "step",
-          "Look at the Submit button. If something is still missing, the button says what it is, for example \"Answer: Horn working\" or \"Photo needed: Tyre 3\"."
+          "If something is still missing, the Submit button says \"Not ready yet\" and the red line above it says what is missing and on which page, for example \"Still to do: Answer: Horn working (In the cabin)\"."
         ],
         [
           "step",
@@ -486,12 +486,12 @@
         ],
         [
           "step",
-          "When the button says Submit, tap it."
+          "When the red line is gone and the button says Submit, tap it."
         ],
         [
           "shot",
           "S17",
-          "Submit button showing what is missing"
+          "The red line showing what is still to do"
         ],
         [
           "p",
@@ -499,7 +499,7 @@
         ],
         [
           "tip",
-          "If a photo or problem note could not be sent, the app keeps it on your phone and sends it next time you open the app with signal."
+          "Your photos upload in the background after you submit. The Home screen shows \"Uploading checklist photos: 5 of 27 sent\". You can keep using the app. If there is no signal, they wait on your phone and send next time you open the app with signal."
         ],
         [
           "h",
@@ -665,7 +665,7 @@
         ],
         [
           "step",
-          "Actual departure time: tap Now when you leave, or type the hours and minutes."
+          "Actual departure time (you must fill it in): tap Now when you leave, or type the hours and minutes."
         ],
         [
           "step",
@@ -729,11 +729,11 @@
         ],
         [
           "step",
-          "Write anything to report in HSEQ observations, issues, comments."
+          "Tap Now for Time left the premises when you leave."
         ],
         [
           "step",
-          "Tap Now for Time left the premises when you leave."
+          "Write anything to report in HSEQ observations, issues, comments."
         ],
         [
           "step",
@@ -844,7 +844,7 @@
         ],
         [
           "step",
-          "Type the Temp on plug in (°C) and the Analog temp (°C)."
+          "Type the Temp on plug in (°C) and the Analog temp (°C). On a freezer truck there is no Temp on plug in box."
         ],
         [
           "step",
@@ -993,7 +993,7 @@
         ],
         [
           "step",
-          "On the first page, answer the weekly items Cabin tilt inspection done and Underneath greasing done. If one was already done this week, you see who did it and when instead."
+          "At the top of the first page, under Weekly checks, answer Cabin tilt inspection done and Underneath greasing done. If one was already done this week, you see who did it and when instead."
         ],
         [
           "step",
@@ -1022,7 +1022,7 @@
         ],
         [
           "tip",
-          "Photos are not shown here. The driver's photos are in the Fleet Photos library in SharePoint, saved under the truck number."
+          "Tap Photos at the bottom to see the photos the driver took. Tap a photo to see it larger, and Full size to open the original."
         ]
       ]
     },
@@ -1299,7 +1299,7 @@
         ],
         [
           "p",
-          "Grey means something is missing or you have no signal. Read the words on the button: they tell you what to do."
+          "Grey means something is missing or you have no signal. Read the words on the button, or the red line above the buttons: they tell you what to do."
         ],
         [
           "h",

@@ -178,10 +178,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =8
                         Size: =15
                         Text: ="Pick a topic"
-                        PaddingTop: =8
                         Wrap: =true
                   - btnHelpTopicNotRegistered:
                       Control: Classic/Button@2.2.0
@@ -863,7 +862,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -878,7 +877,6 @@ Screens:
                           ="Screenshot S01 coming soon: Not registered message"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -1048,10 +1046,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Opening the app"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpStartB2:
                       Control: Label@2.5.1
@@ -1107,7 +1104,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -1122,7 +1119,6 @@ Screens:
                           ="Screenshot S02 coming soon: Home before a truck is chosen"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -1156,10 +1152,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Finding your way around"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpStartB7:
                       Control: Label@2.5.1
@@ -1292,10 +1287,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Choose your truck"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpHomeB2:
                       Control: Label@2.5.1
@@ -1318,7 +1312,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -1333,7 +1327,6 @@ Screens:
                           ="Screenshot S02 coming soon: Home before a truck is chosen"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -1411,7 +1404,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -1426,7 +1419,6 @@ Screens:
                           ="Screenshot S03 coming soon: Home after a truck is chosen"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -1479,10 +1471,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="""Vehicle not found"""
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpHomeB10:
                       Control: Label@2.5.1
@@ -1505,7 +1496,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -1520,7 +1511,6 @@ Screens:
                           ="Screenshot S04 coming soon: Vehicle not found popup"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -1603,10 +1593,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="The buttons"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpHomeB16:
                       Control: Label@2.5.1
@@ -1705,10 +1694,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Messages on the Home screen"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpHomeB22:
                       Control: Label@2.5.1
@@ -1882,7 +1870,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -1897,7 +1885,6 @@ Screens:
                           ="Screenshot S10 coming soon: Checklist first page"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -1931,10 +1918,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Yes or No"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpChecklistB7:
                       Control: Label@2.5.1
@@ -1991,7 +1977,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -2006,7 +1992,6 @@ Screens:
                           ="Screenshot S11 coming soon: Checklist: Yes and No with comment"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -2058,10 +2043,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Moving between pages"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpChecklistB13:
                       Control: Label@2.5.1
@@ -2101,7 +2085,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -2116,7 +2100,6 @@ Screens:
                           ="Screenshot S12 coming soon: Checklist: bottom bar"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -2151,10 +2134,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="The pages"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpChecklistB17:
                       Control: Label@2.5.1
@@ -2355,10 +2337,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Items with a photo"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpChecklist2B2:
                       Control: Label@2.5.1
@@ -2381,7 +2362,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -2396,7 +2377,6 @@ Screens:
                           ="Screenshot S13 coming soon: Checklist: item with photo taken"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -2447,10 +2427,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Odometer"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpChecklist2B6:
                       Control: Label@2.5.1
@@ -2481,10 +2460,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Tyres"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpChecklist2B8:
                       Control: Label@2.5.1
@@ -2507,7 +2485,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -2522,7 +2500,6 @@ Screens:
                           ="Screenshot S14 coming soon: Checklist: tyre photos"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -2556,10 +2533,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Truck profiles"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpChecklist2B11:
                       Control: Label@2.5.1
@@ -2590,10 +2566,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="New dents or cracks"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpChecklist2B13:
                       Control: Label@2.5.1
@@ -2616,7 +2591,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -2631,7 +2606,6 @@ Screens:
                           ="Screenshot S15 coming soon: Checklist: reporting damage"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -2665,10 +2639,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Due dates (COF, blower service, truck service)"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpChecklist2B16:
                       Control: Label@2.5.1
@@ -2742,7 +2715,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -2757,7 +2730,6 @@ Screens:
                           ="Screenshot S16 coming soon: Checklist: due dates"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -2860,10 +2832,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Submit"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpChecklist3B2:
                       Control: Label@2.5.1
@@ -2896,7 +2867,7 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="2.  Look at the Submit button. If something is still missing, the button says what it is, for example ""Answer: Horn working"" or ""Photo needed: Tyre 3""."
+                          ="2.  If something is still missing, the Submit button says ""Not ready yet"" and the red line above it says what is missing and on which page, for example ""Still to do: Answer: Horn working (In the cabin)""."
                         Wrap: =true
                   - lblHelpChecklist3B4:
                       Control: Label@2.5.1
@@ -2929,13 +2900,14 @@ Screens:
                         PaddingRight: =0
                         PaddingTop: =0
                         Size: =14
-                        Text: ="4.  When the button says Submit, tap it."
+                        Text: |-
+                          ="4.  When the red line is gone and the button says Submit, tap it."
                         Wrap: =true
                   - lblHelpChecklist3B6Missing:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -2950,7 +2922,6 @@ Screens:
                           ="Screenshot S17 coming soon: Checklist: Submit showing what is missing"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -2969,7 +2940,7 @@ Screens:
                         PaddingRight: =0
                         PaddingTop: =0
                         Size: =12
-                        Text: ="Submit button showing what is missing"
+                        Text: ="The red line showing what is still to do"
                         Align: =Align.Center
                         Wrap: =true
                   - lblHelpChecklist3B7:
@@ -3005,7 +2976,7 @@ Screens:
                         PaddingTop: =12
                         Size: =14
                         Text: |-
-                          ="Tip:  If a photo or problem note could not be sent, the app keeps it on your phone and sends it next time you open the app with signal."
+                          ="Tip:  Your photos upload in the background after you submit. The Home screen shows ""Uploading checklist photos: 5 of 27 sent"". You can keep using the app. If there is no signal, they wait on your phone and send next time you open the app with signal."
                         Wrap: =true
                   - lblHelpChecklist3B9:
                       Control: Label@2.5.1
@@ -3019,10 +2990,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Finishing later"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpChecklist3B10:
                       Control: Label@2.5.1
@@ -3062,7 +3032,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -3077,7 +3047,6 @@ Screens:
                           ="Screenshot S18 coming soon: Home: unfinished checklist"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -3213,10 +3182,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Taking a photo for an item"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpPhotosB3:
                       Control: Label@2.5.1
@@ -3289,7 +3257,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -3304,7 +3272,6 @@ Screens:
                           ="Screenshot S20 coming soon: Photo screen for one item"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -3355,10 +3322,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Extra photos"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpPhotosB10:
                       Control: Label@2.5.1
@@ -3381,7 +3347,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -3396,7 +3362,6 @@ Screens:
                           ="Screenshot S21 coming soon: Photo screen with photos taken"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -3524,7 +3489,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -3539,7 +3504,6 @@ Screens:
                           ="Screenshot S22 coming soon: Driver declaration when opened"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -3632,7 +3596,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -3647,7 +3611,6 @@ Screens:
                           ="Screenshot S23 coming soon: Driver declaration ready to submit"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -3873,7 +3836,7 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="4.  Actual departure time: tap Now when you leave, or type the hours and minutes."
+                          ="4.  Actual departure time (you must fill it in): tap Now when you leave, or type the hours and minutes."
                         Wrap: =true
                   - lblHelpRunTripB6:
                       Control: Label@2.5.1
@@ -3895,7 +3858,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -3910,7 +3873,6 @@ Screens:
                           ="Screenshot S30 coming soon: Run sheet: Trip tab filled in"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -3961,10 +3923,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Typing a time"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpRunTripB10:
                       Control: Label@2.5.1
@@ -4181,8 +4142,7 @@ Screens:
                         PaddingRight: =0
                         PaddingTop: =0
                         Size: =14
-                        Text: |-
-                          ="7.  Write anything to report in HSEQ observations, issues, comments."
+                        Text: ="7.  Tap Now for Time left the premises when you leave."
                         Wrap: =true
                   - lblHelpRunStopsB9:
                       Control: Label@2.5.1
@@ -4198,7 +4158,8 @@ Screens:
                         PaddingRight: =0
                         PaddingTop: =0
                         Size: =14
-                        Text: ="8.  Tap Now for Time left the premises when you leave."
+                        Text: |-
+                          ="8.  Write anything to report in HSEQ observations, issues, comments."
                         Wrap: =true
                   - lblHelpRunStopsB10:
                       Control: Label@2.5.1
@@ -4220,7 +4181,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -4235,7 +4196,6 @@ Screens:
                           ="Screenshot S31 coming soon: Run sheet: stop being filled in"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -4269,10 +4229,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Warnings"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpRunStopsB13:
                       Control: Label@2.5.1
@@ -4295,7 +4254,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -4310,7 +4269,6 @@ Screens:
                           ="Screenshot S32 coming soon: Run sheet: temperature warning"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -4344,10 +4302,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Your saved stops"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpRunStopsB16:
                       Control: Label@2.5.1
@@ -4370,7 +4327,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -4385,7 +4342,6 @@ Screens:
                           ="Screenshot S33 coming soon: Run sheet: saved stops list"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -4514,7 +4470,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -4529,7 +4485,6 @@ Screens:
                           ="Screenshot S34 coming soon: Run sheet: invoice rows waiting for photos"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -4621,7 +4576,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -4636,7 +4591,6 @@ Screens:
                           ="Screenshot S35 coming soon: Run sheet: checking an invoice photo"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -4808,7 +4762,7 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="4.  Type the Temp on plug in (°C) and the Analog temp (°C)."
+                          ="4.  Type the Temp on plug in (°C) and the Analog temp (°C). On a freezer truck there is no Temp on plug in box."
                         Wrap: =true
                   - lblHelpRunReturnB5:
                       Control: Label@2.5.1
@@ -4878,7 +4832,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -4893,7 +4847,6 @@ Screens:
                           ="Screenshot S36 coming soon: Run sheet: Return to CD ready to submit"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -5057,7 +5010,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -5072,7 +5025,6 @@ Screens:
                           ="Screenshot S37 coming soon: Run sheet: waiting to upload, no signal"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -5251,7 +5203,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -5266,7 +5218,6 @@ Screens:
                           ="Screenshot S05 coming soon: Daily review card on Home"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -5427,7 +5378,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -5442,7 +5393,6 @@ Screens:
                           ="Screenshot S40 coming soon: Review: Checklists waiting"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -5571,7 +5521,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -5586,7 +5536,6 @@ Screens:
                           ="Screenshot S41 coming soon: Review: driver's answers"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -5623,7 +5572,7 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="3.  On the first page, answer the weekly items Cabin tilt inspection done and Underneath greasing done. If one was already done this week, you see who did it and when instead."
+                          ="3.  At the top of the first page, under Weekly checks, answer Cabin tilt inspection done and Underneath greasing done. If one was already done this week, you see who did it and when instead."
                         Wrap: =true
                   - lblHelpReviewChecksB5:
                       Control: Label@2.5.1
@@ -5678,7 +5627,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -5693,7 +5642,6 @@ Screens:
                           ="Screenshot S42 coming soon: Review: checklist sign-off"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -5765,7 +5713,7 @@ Screens:
                         PaddingTop: =12
                         Size: =14
                         Text: |-
-                          ="Tip:  Photos are not shown here. The driver's photos are in the Fleet Photos library in SharePoint, saved under the truck number."
+                          ="Tip:  Tap Photos at the bottom to see the photos the driver took. Tap a photo to see it larger, and Full size to open the original."
                         Wrap: =true
             - conHelpTopicReviewRuns:
                 Control: GroupContainer@1.5.0
@@ -5888,7 +5836,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -5903,7 +5851,6 @@ Screens:
                           ="Screenshot S43 coming soon: Review: run sheet to verify"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -6080,7 +6027,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -6095,7 +6042,6 @@ Screens:
                           ="Screenshot S44 coming soon: Review: declaration to sign off"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -6237,7 +6183,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -6252,7 +6198,6 @@ Screens:
                           ="Screenshot S45 coming soon: Review: daily review list"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -6286,10 +6231,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Approximate time of rest"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpReviewDailyB6:
                       Control: Label@2.5.1
@@ -6329,7 +6273,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -6344,7 +6288,6 @@ Screens:
                           ="Screenshot S46 coming soon: Review: rest time and stars"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -6378,10 +6321,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Give the score"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpReviewDailyB10:
                       Control: Label@2.5.1
@@ -6531,10 +6473,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="The three roles"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpUsersB2:
                       Control: Label@2.5.1
@@ -6599,10 +6540,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Add a person"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpUsersB6:
                       Control: Label@2.5.1
@@ -6674,7 +6614,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -6689,7 +6629,6 @@ Screens:
                           ="Screenshot S50 coming soon: Manage users: adding a person"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -6741,10 +6680,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="Change a role or remove access"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpUsersB13:
                       Control: Label@2.5.1
@@ -6816,7 +6754,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -6831,7 +6769,6 @@ Screens:
                           ="Screenshot S51 coming soon: Manage users: one person open"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -6960,7 +6897,7 @@ Screens:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
-                        BorderStyle: =BorderStyle.None
+                        BorderStyle: =BorderStyle.Dashed
                         Color: =RGBA(96, 108, 118, 1)
                         Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
@@ -6975,7 +6912,6 @@ Screens:
                           ="Screenshot S06 coming soon: Home with no signal"
                         Align: =Align.Center
                         BorderColor: =RGBA(208, 216, 218, 1)
-                        BorderStyle: =BorderStyle.Dashed
                         BorderThickness: =2
                         AlignInContainer: =AlignInContainer.Center
                         Width: =Min(Parent.Width - 72, 300)
@@ -7111,10 +7047,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="""Vehicle not found"""
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpProblemsB2:
                       Control: Label@2.5.1
@@ -7145,10 +7080,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="I can't see the form buttons"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpProblemsB4:
                       Control: Label@2.5.1
@@ -7179,10 +7113,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="A button is grey and I can't tap it"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpProblemsB6:
                       Control: Label@2.5.1
@@ -7199,7 +7132,7 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="Grey means something is missing or you have no signal. Read the words on the button: they tell you what to do."
+                          ="Grey means something is missing or you have no signal. Read the words on the button, or the red line above the buttons: they tell you what to do."
                         Wrap: =true
                   - lblHelpProblemsB7:
                       Control: Label@2.5.1
@@ -7213,10 +7146,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="The app says I can't download it, or to contact my admin"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpProblemsB8:
                       Control: Label@2.5.1
@@ -7297,10 +7229,9 @@ Screens:
                         PaddingBottom: =0
                         PaddingLeft: =0
                         PaddingRight: =0
-                        PaddingTop: =0
+                        PaddingTop: =10
                         Size: =16
                         Text: ="I closed the app in the middle of a checklist"
-                        PaddingTop: =10
                         Wrap: =true
                   - lblHelpProblemsB13:
                       Control: Label@2.5.1

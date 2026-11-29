@@ -68,7 +68,12 @@ def control(name, ctype, props, indent, variant=None, children=None):
     if variant:
         out.append(f'{pad}    Variant: {variant}')
     out.append(f'{pad}    Properties:')
+    # A property given twice (base value + an 'extra' override) is written once, with the
+    # override's value: duplicate keys break or confuse the Power Apps paste.
+    merged = {}
     for k, v in props:
+        merged[k] = v
+    for k, v in merged.items():
         out += prop_lines(k, v, indent + 6)
     if children:
         out.append(f'{pad}    Children:')
