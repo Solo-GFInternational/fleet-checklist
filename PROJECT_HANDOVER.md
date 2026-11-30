@@ -258,6 +258,7 @@ Inputs 7–8 need two text columns, `RunKey` and `StopKey`, on the library (`scr
 Setup (not documented before 20 Nov 2026; confirm whether the live flow matches):
 - **Library:** a document library on Fleet Operations (planned as "Defect Photos"; "Fleet Photos" fits better now) with columns `Truck` (text), `PhotoType` (text), `Item` (text), `RecordID` (number), `SourceList` (text), internal names typed first.
 - **Flow:** instant cloud flow named exactly **SaveFleetPhotos**, trigger *When Power Apps calls a flow (V2)* with the six inputs above **in that order** → SharePoint **Create file** (folder = the library; name e.g. `concat(replace(triggerBody()['text'],' ',''),'_',triggerBody()['number'],'_',triggerBody()['text_1'],'_',formatDateTime(utcNow(),'yyyyMMddHHmmssfff'),'.jpg')`; content = the `file` input's content) → SharePoint **Update file properties** (ItemId from Create file) filling the five columns.
+- **Create file settings (fixed 29 Nov 2026):** File Content must be `base64ToBinary(triggerBody()?['file']?['contentBytes'])`. Passing `contentBytes` on its own saved the photo's base64 text as the file, so photos and the run sheet email's invoice attachments would not open. File Name must be unique even for photos sent in the same second (the background upload sends them back to back): `concat(replace(triggerBody()?['text'], ' ', ''), '_', triggerBody()?['text_1'], '_', formatDateTime(utcNow(), 'yyyyMMdd-HHmmssfff'), '_', substring(guid(), 0, 8), '.jpg')`. Photos saved before the fix stay broken; retake them if needed.
 - **In the app:** Studio → Power Automate pane → *Add flow* → SaveFleetPhotos. Re-add it whenever the trigger inputs change.
 - Runs with the flow owner's SharePoint connection, so drivers don't need access to the library. Add a co-owner, as for the other flows.
 - A checklist with all photos makes ~19 calls; on failure the app shows "Checklist saved, but the photos did not upload" and the checklist itself is kept.
@@ -319,6 +320,32 @@ Setup: run `scripts/setup_app_permissions.js` (groups, permission levels, list p
 The app no longer calls a flow for this, so it works even if the driver closes the app straight after submitting.
 
 **Build steps:** click-by-click in [files/Setup guide - Nov 2026 release.md](<files/Setup guide - Nov 2026 release.md>), Step 2.2.
+
+### 4.5b Automated flows: UpdateTruckFromSubmissions (29 Nov 2026)
+
+Keeps **GF Fleet Trucks** current from what drivers submit, so the app can pre-fill it next time: `LastOdometer` / `LastOdometerDate` (checklist Odometer reading, run sheet End mileage) the COF and truck service due dates, and the blower service due km. Drivers can't edit the Trucks list, so the app doesn't write it; these two flows run as their owner, who needs edit rights on GF Fleet Trucks. A lower odometer never replaces a higher one, and a due date only moves **later**, so a typo or an old snapshot can't overwrite the office's newer date. Columns come from `scripts/create_trucks_list.js` (run it first).
+
+Build them by hand: import packages made by `scripts/build_truck_update_flows.py` were refused (29 Nov 2026). Both flows are optional: without them the app still works, the odometer and Start mileage just aren't pre-filled.
+
+**Flow A: from checklists.** Automated cloud flow, name `UpdateTruckFromSubmissions - Checklist`.
+1. Trigger: SharePoint **When an item is created**, list **Fleet Checklist**.
+2. **Get items**: list **GF Fleet Trucks**, Filter Query `Title eq '@{triggerOutputs()?['body/field_1']}'`, Top Count `1`. Rename it `Get_truck`.
+3. **Condition**: `length(outputs('Get_truck')?['body/value'])` is greater than `0`.
+4. If yes, **Compose** named `Truck` = `first(outputs('Get_truck')?['body/value'])`.
+5. **Update item**: list **GF Fleet Trucks**, Id `outputs('Truck')?['ID']`, Title `outputs('Truck')?['Title']` (Update item needs the required Title), then these fields as expressions:
+   - Last odometer (km): `if(greater(float(coalesce(triggerOutputs()?['body/field_50'], 0)), float(coalesce(outputs('Truck')?['LastOdometer'], 0))), triggerOutputs()?['body/field_50'], outputs('Truck')?['LastOdometer'])`
+   - Last odometer date: `if(greater(float(coalesce(triggerOutputs()?['body/field_50'], 0)), float(coalesce(outputs('Truck')?['LastOdometer'], 0))), triggerOutputs()?['body/Created'], outputs('Truck')?['LastOdometerDate'])`
+   - COF expiry: `if(and(not(empty(triggerOutputs()?['body/AccCOFExpiry'])), or(empty(outputs('Truck')?['COFExpiry']), greater(ticks(triggerOutputs()?['body/AccCOFExpiry']), ticks(outputs('Truck')?['COFExpiry'])))), triggerOutputs()?['body/AccCOFExpiry'], outputs('Truck')?['COFExpiry'])`
+   - Blower service due (km) (a km figure since 30 Nov 2026, the higher one wins): `if(greater(float(coalesce(triggerOutputs()?['body/AccBlowerServiceKm'], 0)), float(coalesce(outputs('Truck')?['BlowerServiceDueKm'], 0))), triggerOutputs()?['body/AccBlowerServiceKm'], outputs('Truck')?['BlowerServiceDueKm'])`
+   - Truck service due: the same with `AccTruckServiceDue` / `TruckServiceDue`.
+6. Save, turn on.
+
+**Flow B: from run sheets.** Same pattern, name `UpdateTruckFromSubmissions - Run sheet`.
+1. Trigger: **When an item is created**, list **Run Sheets**.
+2. **Get items** `Get_truck` on GF Fleet Trucks, Filter Query `Title eq '@{triggerOutputs()?['body/Title']}'`, Top Count `1`; Condition and Compose `Truck` as above.
+3. **Update item** with Title as above and only Last odometer (km) / Last odometer date, using `EndMileage` instead of `field_50`.
+
+Test: submit a checklist with a higher odometer than the truck's, wait a minute, check GF Fleet Trucks; then open a new checklist for that truck: the odometer box is pre-filled with it and shows "Last reading … km on …".
 
 ### 4.6 Licensing, ownership, service account
 
@@ -457,6 +484,7 @@ Offline completion estimates given to the user (22 Oct): run sheet online-only ~
 | Forms 200-question limit | Run sheet is at 197 (file) |
 | Identical question names across stops | Unusable in Power Automate's picker: suffix "(Sn)" |
 | Forms answers are text | `if(isFloat(x), float(x), null)`; add Number restrictions in Forms |
+| Phone: "Download couldn't finish… Offline profile not available" | App setting **Can be used offline** is on (Dataverse only). Turn it off, Save, Publish; on the phone close Power Apps, reopen with signal and refresh (30 Nov 2026) |
 | "Send an email from a shared mailbox" → Unauthorized | Needs Send As from IT |
 | "Send an email from a shared mailbox" → "The specified object was not found in the store" | Also needs Full Access; or use Send an email (V2) with From (Send as) |
 | Mail connector "Send an email notification (V3)" → 401 for new tenants | Don't use it; use Outlook "Send an email (V2)" or Teams |

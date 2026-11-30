@@ -9,7 +9,15 @@
     Make       text, e.g. "Isuzu FTR + Freezer Body"
     NoOfTyres  number (whole, 1-30)
     ActiveYN   yes/no, default Yes (set No instead of deleting a truck)
-    COFExpiry, BlowerServiceDue, TruckServiceDue   date only; the office keeps these current here
+    COFExpiry, TruckServiceDue   date only; the office keeps these current here,
+               and the UpdateTruckFromSubmissions flow moves them forward when a checklist records a
+               later date (see PROJECT_HANDOVER.md)
+    BlowerServiceDueKm  number (km): the odometer reading the blower service is due at (30 Nov 2026;
+               the older BlowerServiceDue date column is no longer used)
+    LastOdometer      number (km), LastOdometerDate  date and time: the truck's latest odometer reading,
+               written by the UpdateTruckFromSubmissions flow after each checklist (Odometer reading)
+               and run sheet (End mileage); a lower reading never replaces a higher one. The app
+               pre-fills the checklist's odometer and the run sheet's Start mileage from it.
   Running it on an existing list adds any missing columns.
 
   Permissions: the list stops inheriting site permissions, COPYING every existing permission first
@@ -19,7 +27,7 @@
 
   Import: paste files/Fleet Trucks.csv into CSV_TEXT (truck data is kept out of git), made from the office's workbook by
     py -3 -I scripts/merge_truck_details.py "files/Truck Details updated.xlsx" files
-  (header row Truck,Type,Make,Tyres,COF; also accepted: BlowerService,TruckService; dates as yyyy-mm-dd
+  (header row Truck,Type,Make,Tyres,COF; also accepted: TruckService (date), BlowerService (km), Odometer (km); dates as yyyy-mm-dd
   or dd/mm/yyyy; Type Dry/Ambient -> Ambient, Freezer/Frozen -> Frozen). Truck numbers are written the way
   the app writes them (upper case, a space after the 2-letter prefix: "fj101" -> "FJ 101").
   New trucks are added. Trucks already in the list are updated with the CSV's non-blank values when
@@ -57,6 +65,9 @@
     ['COFExpiry', '<Field Type="DateTime" Name="COFExpiry" StaticName="COFExpiry" DisplayName="COF expiry" Required="FALSE" Format="DateOnly" />'],
     ['BlowerServiceDue', '<Field Type="DateTime" Name="BlowerServiceDue" StaticName="BlowerServiceDue" DisplayName="Blower service due" Required="FALSE" Format="DateOnly" />'],
     ['TruckServiceDue', '<Field Type="DateTime" Name="TruckServiceDue" StaticName="TruckServiceDue" DisplayName="Truck service due" Required="FALSE" Format="DateOnly" />'],
+    ['BlowerServiceDueKm', '<Field Type="Number" Name="BlowerServiceDueKm" StaticName="BlowerServiceDueKm" DisplayName="Blower service due (km)" Required="FALSE" Decimals="0" Min="0" />'],
+    ['LastOdometer', '<Field Type="Number" Name="LastOdometer" StaticName="LastOdometer" DisplayName="Last odometer (km)" Required="FALSE" Decimals="0" Min="0" />'],
+    ['LastOdometerDate', '<Field Type="DateTime" Name="LastOdometerDate" StaticName="LastOdometerDate" DisplayName="Last odometer date" Required="FALSE" Format="DateTime" />'],
   ];
 
   const web = _spPageContextInfo.webAbsoluteUrl;
@@ -144,8 +155,8 @@
   const lines = CSV_TEXT.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   if (lines.length) {
     const head = lines[0].split(',').map(h => h.trim().toLowerCase());
-    const iTruck = head.indexOf('truck'), iType = head.indexOf('type'), iTyres = head.indexOf('tyres'), iMake = head.indexOf('make');
-    const DATE_COLS = [['cof', 'COFExpiry'], ['blowerservice', 'BlowerServiceDue'], ['truckservice', 'TruckServiceDue']]
+    const iTruck = head.indexOf('truck'), iType = head.indexOf('type'), iTyres = head.indexOf('tyres'), iMake = head.indexOf('make'), iOdo = head.indexOf('odometer'), iBlower = head.indexOf('blowerservice');
+    const DATE_COLS = [['cof', 'COFExpiry'], ['truckservice', 'TruckServiceDue']]
       .map(([h, col]) => [head.indexOf(h), col]).filter(([i]) => i >= 0);
     const isoDate = v => { // yyyy-mm-dd or dd/mm/yyyy -> yyyy-mm-dd (null if not a date)
       let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v || '');
@@ -173,6 +184,7 @@
         const type = /^(f)/.test(typeRaw) ? 'Frozen' : /^(a|d)/.test(typeRaw) ? 'Ambient' : null;
         const make = iMake >= 0 ? (c[iMake] || '') : '';
         const tyres = iTyres >= 0 && c[iTyres] ? parseInt(c[iTyres], 10) : null;
+        const odo = iOdo >= 0 && c[iOdo] ? parseInt(String(c[iOdo]).replace(/[^0-9]/g, ''), 10) : null;
         const dates = DATE_COLS.map(([i, col]) => [col, isoDate(c[i])]).filter(([, d]) => d);
         const desc = `${t}  ${type || '(no type)'}  ${make || '(no make)'}  ${Number.isFinite(tyres) ? tyres + ' tyres' : '(no tyre count)'}  ${dates.map(d => d.join(' ')).join('  ') || '(no dates)'}`;
         if (DRY_RUN) { out.push(`${id ? 'would update' : 'would add'} truck ${desc}`); id ? updated++ : added++; continue; }
@@ -181,6 +193,9 @@
         if (type) body.TruckType = type;
         if (make) body.Make = make;
         if (Number.isFinite(tyres)) body.NoOfTyres = tyres;
+        const blowerKm = iBlower >= 0 && c[iBlower] ? parseInt(String(c[iBlower]).replace(/[^0-9]/g, ''), 10) : null;
+        if (Number.isFinite(blowerKm)) body.BlowerServiceDueKm = blowerKm;
+        if (Number.isFinite(odo)) { body.LastOdometer = odo; body.LastOdometerDate = new Date().toISOString(); }
         for (const [col, d] of dates) body[col] = noonUtc(d);
         const r = id ? await post(`${listUrl}/items(${id})`, body, merge) : await post(`${listUrl}/items`, body);
         if (r.ok) { id ? updated++ : added++; } else await fail(`${id ? 'update' : 'add'} truck ${t}`, r);

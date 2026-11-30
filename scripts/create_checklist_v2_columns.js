@@ -2,6 +2,7 @@
   Fleet Checklist v2 columns (checklist redesign, Nov 2026). Source: scripts/checklist_items.json.
 
   MODE = 'create' (run this first):
+    - creates AccBlowerServiceKm (number, km: blower service is due at a km reading, 30 Nov 2026)
     - creates the new Yes/No choice columns: LicenceValid, CabGlassDriver,
       CabGlassPassenger, CabTilt, AccidentDamage (same type as the existing field_N choice columns:
       Choice, choices Yes / No, no default)
@@ -96,6 +97,7 @@
     ['field_49', "General comments", false],
     ['AccCOFExpiry', "COF expiry date", false],
     ['AccBlowerServiceDue', "Blower service due date", false],
+    ['AccBlowerServiceKm', "Blower service due (km)", 'number'],
     ['AccTruckServiceDue', "Truck service due date", false],
     ['AccSpareTyre', "Spare tyre in truck, good condition", false],
     ['AccTyreCondition', "All tyres in good condition", false],
@@ -119,6 +121,7 @@
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const schema = (name, title, kind) => {
     const common = `Name="${name}" StaticName="${name}" DisplayName="${esc(title)}" Required="FALSE"`;
+    if (kind === 'number') return `<Field Type="Number" ${common} Decimals="0" Min="0" />`;
     // Yes/No choice: no default, single select, no fill-in values (same as the field_N columns)
     return `<Field Type="Choice" ${common} Format="Dropdown" FillInChoice="FALSE">` +
       '<CHOICES><CHOICE>Yes</CHOICE><CHOICE>No</CHOICE></CHOICES></Field>';
@@ -149,7 +152,8 @@
   if (MODE === 'create') {
     const wanted = [];
     for (const [name, title, isNewChoice] of ITEMS) {
-      if (isNewChoice) wanted.push([name, title, 'yesno']);
+      if (isNewChoice === 'number') wanted.push([name, title, 'number']);
+      else if (isNewChoice) wanted.push([name, title, 'yesno']);
     }
     for (const [name, title, kind] of wanted) {
       if (existing.has(name)) { out.push(`skip    ${name}  (already exists as "${existing.get(name).Title}")`); skipped++; continue; }

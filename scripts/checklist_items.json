@@ -676,8 +676,31 @@
       "weekly": false,
       "truckType": "Frozen",
       "required": true,
+      "hidden": true,
+      "notes": "Replaced 30 Nov 2026 by AccBlowerServiceKm: blower service is due at a km reading, not a date. Column kept for old checklists."
+    },
+    {
+      "order": 30,
+      "section": "stickers",
+      "field": "AccBlowerServiceKm",
+      "isNew": true,
+      "kind": "km",
+      "currentName": null,
+      "proposedName": "Blower service due (km)",
+      "instruction": "",
+      "commentField": null,
+      "commentOn": null,
+      "truckKm": "BlowerServiceDueKm",
+      "photo": "one",
+      "photoSlots": [
+        "Blower service due (km)"
+      ],
+      "answeredBy": "driver",
+      "weekly": false,
+      "truckType": "Frozen",
+      "required": true,
       "hidden": false,
-      "notes": "Frozen-only is a placeholder – confirm with Krish. Label sample needed for scanning."
+      "notes": "Blower service is due at a km reading (user, 30 Nov 2026). Shows the truck's figure from GF Fleet Trucks with Overdue / Due within 1,000 km / OK against this checklist's odometer; typed + photo only when the truck has none. Frozen-only is a placeholder – confirm with Krish."
     },
     {
       "order": 31,

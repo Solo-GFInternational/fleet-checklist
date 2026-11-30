@@ -682,7 +682,10 @@ Screens:
                               BorderColor: =RGBA(208, 216, 218, 1)
                               BorderThickness: =1
                               Color: =RGBA(31, 41, 51, 1)
-                              Default: =If(IsBlank(varRunSheet), "", Text(varRunSheet.StartMileage))
+                              Default: |-
+                                =If(IsBlank(varRunSheet),
+                                    With({lo: LookUp(colTrucks, Title = varTruck).LastOdometer}, If(IsBlank(lo), "", Text(lo))),
+                                    Text(varRunSheet.StartMileage))
                               Fill: =RGBA(255, 255, 255, 1)
                               FocusedBorderColor: =RGBA(8, 144, 144, 1)
                               FocusedBorderThickness: =2
@@ -2772,7 +2775,8 @@ Screens:
                 Control: Camera@2.4.0
                 Properties:
                   BorderColor: =RGBA(31, 41, 51, 1)
-                  Camera: =varCam
+                  Camera: |-
+                    =Coalesce(varCam, LookUp(Self.AvailableDevices, "back" in Lower(Name)).Id, 0)
                   FillPortions: =1
                   OnSelect: |-
                     =UpdateContext({ctxCamShot: camRunInv.Stream})
@@ -2908,7 +2912,11 @@ Screens:
                               FontWeight: =FontWeight.Semibold
                               Height: =56
                               OnSelect: |-
-                                =Set(varCam, If(varCam = 1, 0, 1))
+                                =// next camera the phone reports (some phones have several back cameras, so 0/1 is not enough)
+                                With({devs: camRunInv.AvailableDevices, cur: camRunInv.Camera},
+                                    With({n: CountRows(devs),
+                                          pos: Coalesce(LookUp(ForAll(Sequence(CountRows(devs)), {i: Value, id: Index(devs, Value).Id}), id = cur).i, 0)},
+                                        Set(varCam, If(n > 1, Index(devs, Mod(pos, n) + 1).Id, If(cur = 1, 0, 1)))))
                               RadiusBottomLeft: =10
                               RadiusBottomRight: =10
                               RadiusTopLeft: =10

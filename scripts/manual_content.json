@@ -396,7 +396,7 @@
         ],
         [
           "p",
-          "Type the odometer reading in km and take a photo of the odometer."
+          "The box shows the truck's last reading. Change it to what the odometer shows now, in km, and take a photo of the odometer."
         ],
         [
           "h",
@@ -434,7 +434,7 @@
         ],
         [
           "h",
-          "Due dates (COF, blower service, truck service)"
+          "Due dates (COF, truck service) and blower service (km)"
         ],
         [
           "p",
@@ -460,6 +460,10 @@
         [
           "p",
           "If the office has not filled in a date, you see a date box and a Take photo button instead. Pick the date from the sticker on the truck and take a photo of the sticker."
+        ],
+        [
+          "p",
+          "Blower service (freezer trucks) is due at a kilometre reading, not a date. You see the km from the truck list and a label that compares it with the odometer you entered: OK, Due within 1,000 km, or Overdue. If the office has not filled it in, type the km from the blower sticker and take a photo of the sticker."
         ]
       ]
     },
@@ -661,7 +665,7 @@
         ],
         [
           "step",
-          "Fill in Area, No of invoices and Start mileage (km). Add your Partner if you have one."
+          "Fill in Area and No of invoices. Start mileage (km) shows the truck's last reading: check it against the odometer and change it if needed. Add your Partner if you have one."
         ],
         [
           "step",

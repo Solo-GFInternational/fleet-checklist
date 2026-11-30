@@ -11,3 +11,9 @@ Fleet Trucks - QR codes.docx
 
 # Office lock files
 ~$*
+
+# Photos recovered from failed flow runs (can include a driver licence)
+photo-recovery/
+
+# Checklist spreadsheets exported from the MEX email (real checklist data)
+Fleet Checklist *.csv

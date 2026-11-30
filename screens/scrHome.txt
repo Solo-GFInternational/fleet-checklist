@@ -13,7 +13,7 @@ Screens:
             Set(varRole, Coalesce(First(colRoleCache).Role, "None")));
         IfError(LoadData(colLocalRun, "fcRunHeader", true); true, false);
         IfError(LoadData(colSeenReview, "fcSeenReview", true); true, false);
-        Set(varTrucksLoaded, Connection.Connected && IfError(ClearCollect(colTrucks, ShowColumns(Filter('GF Fleet Trucks', ActiveYN = true), Title, TruckType)); true, false));
+        Set(varTrucksLoaded, Connection.Connected && IfError(ClearCollect(colTrucks, ShowColumns(Filter('GF Fleet Trucks', ActiveYN = true), Title, TruckType, LastOdometer)); true, false));
         If(varTrucksLoaded,
             IfError(SaveData(colTrucks, "fcTrucks"); true, false),
             IfError(LoadData(colTrucks, "fcTrucks", true); true, false));

@@ -56,6 +56,7 @@ WHITE = 'RGBA(255, 255, 255, 1)'
 YELLOW_TINT = 'RGBA(254, 246, 204, 1)'
 
 FIRST_PAGE = 'cabin'   # header (truck, driver, site) + In the cabin share page 1
+KM_SOON = 1000   # a km item shows "Due within" this many km before the truck's figure
 LAST_PAGE = 'remarks'    # sign-off cards sit on the last page
 
 MAX_TYRES = 12          # tyre photo buttons generated; NoOfTyres above this is capped
@@ -102,11 +103,15 @@ WEEKLY = {
     'field_44': ('varWeekGrease', 'Underneath greasing inspection'),
 }
 
-def draft_text_mod(field, numeric=False):
-    """(old, new) for add_template: a verbatim text input's Default reads the draft; OnChange saves it."""
+def draft_text_mod(field, numeric=False, fallback=None):
+    """(old, new) for add_template: a verbatim text input's Default reads the draft; OnChange saves it.
+    fallback: shown until the driver has typed anything (no draft row yet), e.g. the truck's last odometer."""
     review = 'Text(Parent.Default)' if numeric else 'Parent.Default'
     pad = ' ' * 24
-    body = [f'{pad}Default: |-', f'{pad}  =If(varReviewing, {review}, {draft_value(field)}.a)',
+    own = f'{draft_value(field)}.a'
+    if fallback:
+        own = f'If(IsBlank({draft_value(field)}), {fallback}, {own})'
+    body = [f'{pad}Default: |-', f'{pad}  =If(varReviewing, {review}, {own})',
             f'{pad}OnChange: |-']
     body += [f'{pad}  {ln}' for ln in ('=' + draft_save(field, 'Self.Text')).split('\n')]
     return (f'{pad}Default: =Parent.Default\n', '\n'.join(body) + '\n')
@@ -670,6 +675,80 @@ class Builder:
                                  f'"Fill in: " & DataCardKey{n}.Text'))
         self.missing += photo_missing_list
 
+    def add_km(self, it):
+        """A km figure the truck carries (e.g. blower service due). With the truck's figure (GF Fleet
+        Trucks) it is shown read-only with Overdue / Due within KM_SOON km / OK against this
+        checklist's odometer (DataCardValue69); without it the driver types it and takes a photo."""
+        f = it['field']
+        card, n = self.card_names(it)
+        sfx = card[3:]
+        truck_vis = self.vis_rule(it)
+        kids = [key_label(n)]
+        below = f'DataCardKey{n}.Y + DataCardKey{n}.Height'
+        tk = f"varTruckInfo.{it['truckKm']}"
+        no_tk = f'IsBlank({tk})'
+        box = f'DataCardValue{n}'
+        kids.append(control(box, 'Classic/TextInput@2.3.2', [
+            ('BorderColor', 'If(IsBlank(Parent.Error), Parent.BorderColor, Color.Red)'), ('Color', INK),
+            ('Default', f'If(varReviewing, Text(Parent.Default), {draft_value(f)}.a)'), ('DelayOutput', 'true'),
+            ('DisabledBorderColor', CLEAR), ('DisabledColor', 'RGBA(161, 159, 157, 1)'),
+            ('DisabledFill', 'RGBA(242, 242, 241, 0)'), ('DisplayMode', 'Parent.DisplayMode'),
+            ('Font', "Font.'Segoe UI'"), ('Format', 'TextFormat.Number'), ('Height', '48'),
+            ('HintText', '"km on the sticker, e.g. 125000"'), ('HoverBorderColor', TEAL),
+            ('OnChange', draft_save(f, 'Self.Text')), ('PaddingLeft', '5'), ('PressedBorderColor', TEAL),
+            ('RadiusBottomLeft', '8'), ('RadiusBottomRight', '8'), ('RadiusTopLeft', '8'), ('RadiusTopRight', '8'),
+            ('Size', '15'), ('Tooltip', 'Parent.DisplayName'), ('Visible', f'varReviewing || {no_tk}'),
+            ('Width', 'Parent.Width - 60'), ('X', '30'), ('Y', f'{below} + 5'),
+        ], KID, metadata='FieldValue'))
+        km_lbl, status_lbl = f'lbl{sfx}TruckKm', f'lbl{sfx}DueStatus'
+        shown = f'!varReviewing && !{no_tk}'
+        odo = 'Value(DataCardValue69.Text)'
+
+        def by_status(unknown, over, soon, ok):
+            return (f'If(IsBlank(DataCardValue69.Text), {unknown}, {odo} >= {tk}, {over}, '
+                    f'{tk} - {odo} <= {KM_SOON}, {soon}, {ok})')
+        kids.append(control(km_lbl, 'Label@2.5.1', [
+            ('BorderStyle', 'BorderStyle.None'), ('Color', INK), ('Font', "Font.'Segoe UI'"),
+            ('FontWeight', 'FontWeight.Semibold'), ('Height', '48'), ('PaddingLeft', '0'), ('Size', '15'),
+            ('Text', f'Text({tk}, "#,##0") & " km"'), ('Visible', shown), ('Width', '150'),
+            ('X', '30'), ('Y', f'{below} + 5'),
+        ], KID))
+        kids.append(control(status_lbl, 'Label@2.5.1', [
+            ('Align', 'Align.Center'), ('BorderStyle', 'BorderStyle.None'),
+            ('Color', by_status(MUTED, WHITE, INK, DARK_TEAL)), ('Fill', by_status(TINT, RED, YELLOW_TINT, TINT)),
+            ('Font', "Font.'Segoe UI'"), ('FontWeight', 'FontWeight.Semibold'), ('Height', '36'),
+            ('PaddingLeft', '8'), ('PaddingRight', '8'), ('Size', '13'),
+            ('Text', by_status('"Enter the odometer to check"', '"Overdue"',
+                               f'"Due within {KM_SOON:,} km"', '"OK"')),
+            ('Visible', shown), ('Width', 'Parent.Width - 220'), ('Wrap', 'true'), ('X', '190'),
+            ('Y', f'{below} + 11'),
+        ], KID))
+        err_y = f'If({box}.Visible, {box}.Y + {box}.Height, {km_lbl}.Y + {km_lbl}.Height)'
+        kids.append(error_label(n, err_y))
+        kids.append(star_label(n))
+        photo_missing_list = []
+        fallback = self.wrap(truck_vis, no_tk)
+        if it['photo'] != 'none':
+            pc, miss = photo_controls(it, sfx, f'ErrorMessage{n}.Y + ErrorMessage{n}.Height - 4', None,
+                                      self.wrap('!varReviewing', no_tk))
+            kids += pc
+            if it['required']:
+                photo_missing_list = [(self.wrap(fallback, c), m) for c, m in miss]
+        required = self.wrap(fallback, '!varReviewing') if it['required'] else 'false'
+        update = f'If({no_tk}, If(IsBlank({box}.Text), Blank(), Value({box}.Text)), {tk})'
+        props = [('DisplayMode', 'If(varReviewing, DisplayMode.View, DisplayMode.Edit)')] + card_frame(
+            self.take_row(), [
+                ('DataField', fx_str(f)), ('Default', f'ThisItem.{f}'),
+                ('DisplayName', f"DataSourceInfo([@'Fleet Checklist'],DataSourceInfo.DisplayName,'{f}')"),
+                ('Required', required), ('Update', update),
+            ], self.page_vis(truck_vis))
+        self.cards.append(control(card, 'TypedDataCard@1.0.7', props, CARD, variant='ClassicNumberEdit',
+                                  children=kids))
+        if it['required']:
+            self.missing.append((self.wrap(fallback, f'IsBlank({box}.Text)'),
+                                 f'"Fill in: " & DataCardKey{n}.Text'))
+        self.missing += photo_missing_list
+
     def add_odometer(self, it):
         ptype, item = photo_type(it), it['photoSlots'][0]
         missing = f'IsEmpty(Filter(colPhotos, Type = {fx_str(ptype)}))'
@@ -679,9 +758,26 @@ class Builder:
                                  photo_onselect(ptype, fx_str(item)), '150', '30', y, '!varReviewing')
         extra += status_label('lblOdometerPhoto', taken, '"✓ Photo taken"', '"Photo required"',
                               'Parent.Width - 210', '192', y, '!varReviewing')
+        # Last reading from GF Fleet Trucks (kept current by the UpdateTruckFromSubmissions flow): shown
+        # as a hint and pre-filled in the box until the driver types (user's request, 29 Nov 2026)
+        last = 'varTruckInfo.LastOdometer'
+        extra += control('lblOdometerLast', 'Label@2.5.1', [
+            ('AutoHeight', 'true'), ('BorderStyle', 'BorderStyle.None'), ('Color', MUTED),
+            ('Font', "Font.'Segoe UI'"), ('Height', '24'), ('PaddingLeft', '0'), ('PaddingTop', '0'), ('Size', '12'),
+            ('Text', f'"Last reading " & Text({last}, "#,##0") & " km" & '
+                     f'If(IsBlank(varTruckInfo.LastOdometerDate), "", " on " & Text(varTruckInfo.LastOdometerDate, "dd mmm yyyy")) & '
+                     f'". Change it to what the odometer shows now."'),
+            ('Visible', f'!varReviewing && !IsBlank({last})'), ('Width', 'Parent.Width - 60'), ('Wrap', 'true'),
+            ('X', '30'), ('Y', 'DataCardKey69.Y + DataCardKey69.Height + 2'),
+        ], KID)
+        k = ' ' * KID
         self.add_template(
             T_ODOMETER + '\n'.join(extra) + '\n',
-            draft_text_mod('field_50', numeric=True))
+            draft_text_mod('field_50', numeric=True,
+                           fallback=f'If(IsBlank({last}), "", Text({last}))'),
+            (f'{k}      Y: =DataCardKey69.Y + DataCardKey69.Height + 5\n',
+             f'{k}      Y: =If(lblOdometerLast.Visible, lblOdometerLast.Y + lblOdometerLast.Height, '
+             f'DataCardKey69.Y + DataCardKey69.Height) + 5\n'))
         self.missing.append(('IsBlank(DataCardValue69.Text)', '"Fill in: " & DataCardKey69.Text'))
         self.missing.append((missing, '"Photo needed: odometer"'))
 
@@ -731,6 +827,8 @@ class Builder:
                 self.add_template(T_REMARKS, draft_text_mod('field_51'))
             elif it['kind'] == 'yesno':
                 self.add_yesno(it)
+            elif it['kind'] == 'km':
+                self.add_km(it)
             elif it['kind'] == 'date':
                 self.add_date(it)
             elif it['kind'] == 'photoOnly':

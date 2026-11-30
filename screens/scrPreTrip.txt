@@ -1381,7 +1381,7 @@ Screens:
                         Height: =48
                         Size: =15
                         Default: |-
-                          =If(varReviewing, Text(Parent.Default), LookUp(colDraft, f = "field_50").a)
+                          =If(varReviewing, Text(Parent.Default), If(IsBlank(LookUp(colDraft, f = "field_50")), If(IsBlank(varTruckInfo.LastOdometer), "", Text(varTruckInfo.LastOdometer)), LookUp(colDraft, f = "field_50").a))
                         OnChange: |-
                           =If(!varReviewing,
                               If(IsBlank(LookUp(colDraft, f = "field_50")),
@@ -1409,7 +1409,7 @@ Screens:
                         Tooltip: =Parent.DisplayName
                         Width: =Parent.Width - 60
                         X: =30
-                        Y: =DataCardKey69.Y + DataCardKey69.Height + 5
+                        Y: =If(lblOdometerLast.Visible, lblOdometerLast.Y + lblOdometerLast.Height, DataCardKey69.Y + DataCardKey69.Height) + 5
                   - ErrorMessage69:
                       Control: Label@2.5.1
                       MetadataKey: ErrorMessage
@@ -1504,6 +1504,23 @@ Screens:
                         X: =192
                         Y: =ErrorMessage69.Y + ErrorMessage69.Height - 4
                         Wrap: =true
+                  - lblOdometerLast:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(96, 108, 118, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =24
+                        PaddingLeft: =0
+                        PaddingTop: =0
+                        Size: =12
+                        Text: ="Last reading " & Text(varTruckInfo.LastOdometer, "#,##0") & " km" & If(IsBlank(varTruckInfo.LastOdometerDate), "", " on " & Text(varTruckInfo.LastOdometerDate, "dd mmm yyyy")) & ". Change it to what the odometer shows now."
+                        Visible: =!varReviewing && !IsBlank(varTruckInfo.LastOdometer)
+                        Width: =Parent.Width - 60
+                        Wrap: =true
+                        X: =30
+                        Y: =DataCardKey69.Y + DataCardKey69.Height + 2
             - crdDashGauges:
                 Control: TypedDataCard@1.0.7
                 Variant: ClassicComboBoxEdit
@@ -5150,17 +5167,17 @@ Screens:
                         X: =192
                         Y: =ErrorMessage113.Y + ErrorMessage113.Height - 4
                         Wrap: =true
-            - crdBlowerServiceDue:
+            - crdAccBlowerServiceKm:
                 Control: TypedDataCard@1.0.7
-                Variant: ClassicDateEdit
+                Variant: ClassicNumberEdit
                 Properties:
                   DisplayMode: =If(varReviewing, DisplayMode.View, DisplayMode.Edit)
                   BorderColor: =RGBA(208, 216, 218, 1)
-                  DataField: ="AccBlowerServiceDue"
-                  Default: =ThisItem.AccBlowerServiceDue
-                  DisplayName: =DataSourceInfo([@'Fleet Checklist'],DataSourceInfo.DisplayName,'AccBlowerServiceDue')
-                  Required: =((IsBlank(varTruckInfo) || varTruckInfo.TruckType.Value = "Frozen") && IsBlank(varTruckInfo.BlowerServiceDue) && !varReviewing) && Self.Visible
-                  Update: =If(IsBlank(varTruckInfo.BlowerServiceDue), DataCardValue114.SelectedDate, varTruckInfo.BlowerServiceDue)
+                  DataField: ="AccBlowerServiceKm"
+                  Default: =ThisItem.AccBlowerServiceKm
+                  DisplayName: =DataSourceInfo([@'Fleet Checklist'],DataSourceInfo.DisplayName,'AccBlowerServiceKm')
+                  Required: =((IsBlank(varTruckInfo) || varTruckInfo.TruckType.Value = "Frozen") && IsBlank(varTruckInfo.BlowerServiceDueKm) && !varReviewing) && Self.Visible
+                  Update: =If(IsBlank(varTruckInfo.BlowerServiceDueKm), If(IsBlank(DataCardValue114.Text), Blank(), Value(DataCardValue114.Text)), varTruckInfo.BlowerServiceDueKm)
                   Visible: =(IsBlank(varTruckInfo) || varTruckInfo.TruckType.Value = "Frozen") && ctxSec = "stickers"
                   Width: =Parent.Width
                   WidthFit: =true
@@ -5190,40 +5207,41 @@ Screens:
                         X: =30
                         Y: =18
                   - DataCardValue114:
-                      Control: Classic/DatePicker@2.6.0
+                      Control: Classic/TextInput@2.3.2
                       MetadataKey: FieldValue
                       Properties:
                         BorderColor: =If(IsBlank(Parent.Error), Parent.BorderColor, Color.Red)
                         Color: =RGBA(31, 41, 51, 1)
-                        Height: =48
-                        DefaultDate: |-
-                          =With({d: LookUp(colDraft, f = "AccBlowerServiceDue").a}, If(varReviewing || IsBlank(d), Parent.Default, DateValue(d)))
+                        Default: =If(varReviewing, Text(Parent.Default), LookUp(colDraft, f = "AccBlowerServiceKm").a)
+                        DelayOutput: =true
                         DisabledBorderColor: =RGBA(0, 0, 0, 0)
                         DisabledColor: =RGBA(161, 159, 157, 1)
                         DisabledFill: =RGBA(242, 242, 241, 0)
                         DisplayMode: =Parent.DisplayMode
-                        EndYear: =Year(Today())+100
-                        Fill: =RGBA(255, 255, 255, 1)
                         Font: =Font.'Segoe UI'
-                        IconBackground: =RGBA(8, 144, 144, 1)
-                        IconFill: =RGBA(255, 255, 255, 1)
-                        IsEditable: =true
+                        Format: =TextFormat.Number
+                        Height: =48
+                        HintText: ="km on the sticker, e.g. 125000"
+                        HoverBorderColor: =RGBA(8, 144, 144, 1)
                         OnChange: |-
                           =If(!varReviewing,
-                              If(IsBlank(LookUp(colDraft, f = "AccBlowerServiceDue")),
-                                  Collect(colDraft, {f: "AccBlowerServiceDue", a: Text(Self.SelectedDate, "yyyy-mm-dd"), c: ""}),
-                                  Patch(colDraft, LookUp(colDraft, f = "AccBlowerServiceDue"), {a: Text(Self.SelectedDate, "yyyy-mm-dd"), c: ""}));
+                              If(IsBlank(LookUp(colDraft, f = "AccBlowerServiceKm")),
+                                  Collect(colDraft, {f: "AccBlowerServiceKm", a: Self.Text, c: ""}),
+                                  Patch(colDraft, LookUp(colDraft, f = "AccBlowerServiceKm"), {a: Self.Text, c: ""}));
                               IfError(SaveData(colDraft, "fcCheckDraft"); true, false))
-                        PaddingBottom: =0
-                        PaddingLeft: =If(Self.DisplayMode = DisplayMode.Edit, 5, 0)
+                        PaddingLeft: =5
+                        PressedBorderColor: =RGBA(8, 144, 144, 1)
+                        RadiusBottomLeft: =8
+                        RadiusBottomRight: =8
+                        RadiusTopLeft: =8
+                        RadiusTopRight: =8
                         Size: =15
-                        StartYear: =1899
                         Tooltip: =Parent.DisplayName
-                        Visible: =varReviewing || IsBlank(varTruckInfo.BlowerServiceDue)
+                        Visible: =varReviewing || IsBlank(varTruckInfo.BlowerServiceDueKm)
                         Width: =Parent.Width - 60
                         X: =30
                         Y: =DataCardKey114.Y + DataCardKey114.Height + 5
-                  - lblBlowerServiceDueTruckDate:
+                  - lblAccBlowerServiceKmTruckKm:
                       Control: Label@2.5.1
                       Properties:
                         BorderStyle: =BorderStyle.None
@@ -5233,26 +5251,26 @@ Screens:
                         Height: =48
                         PaddingLeft: =0
                         Size: =15
-                        Text: =Text(varTruckInfo.BlowerServiceDue, "dd mmm yyyy")
-                        Visible: =!varReviewing && !IsBlank(varTruckInfo.BlowerServiceDue)
+                        Text: =Text(varTruckInfo.BlowerServiceDueKm, "#,##0") & " km"
+                        Visible: =!varReviewing && !IsBlank(varTruckInfo.BlowerServiceDueKm)
                         Width: =150
                         X: =30
                         Y: =DataCardKey114.Y + DataCardKey114.Height + 5
-                  - lblBlowerServiceDueDueStatus:
+                  - lblAccBlowerServiceKmDueStatus:
                       Control: Label@2.5.1
                       Properties:
                         Align: =Align.Center
                         BorderStyle: =BorderStyle.None
-                        Color: =If(varTruckInfo.BlowerServiceDue < Today(), RGBA(255, 255, 255, 1), varTruckInfo.BlowerServiceDue <= DateAdd(Today(), 30, TimeUnit.Days), RGBA(31, 41, 51, 1), RGBA(0, 112, 112, 1))
-                        Fill: =If(varTruckInfo.BlowerServiceDue < Today(), RGBA(196, 49, 75, 1), varTruckInfo.BlowerServiceDue <= DateAdd(Today(), 30, TimeUnit.Days), RGBA(254, 246, 204, 1), RGBA(226, 243, 242, 1))
+                        Color: =If(IsBlank(DataCardValue69.Text), RGBA(96, 108, 118, 1), Value(DataCardValue69.Text) >= varTruckInfo.BlowerServiceDueKm, RGBA(255, 255, 255, 1), varTruckInfo.BlowerServiceDueKm - Value(DataCardValue69.Text) <= 1000, RGBA(31, 41, 51, 1), RGBA(0, 112, 112, 1))
+                        Fill: =If(IsBlank(DataCardValue69.Text), RGBA(226, 243, 242, 1), Value(DataCardValue69.Text) >= varTruckInfo.BlowerServiceDueKm, RGBA(196, 49, 75, 1), varTruckInfo.BlowerServiceDueKm - Value(DataCardValue69.Text) <= 1000, RGBA(254, 246, 204, 1), RGBA(226, 243, 242, 1))
                         Font: =Font.'Segoe UI'
                         FontWeight: =FontWeight.Semibold
                         Height: =36
                         PaddingLeft: =8
                         PaddingRight: =8
                         Size: =13
-                        Text: =If(varTruckInfo.BlowerServiceDue < Today(), "Expired", varTruckInfo.BlowerServiceDue <= DateAdd(Today(), 30, TimeUnit.Days), "Due within 30 days", "OK")
-                        Visible: =!varReviewing && !IsBlank(varTruckInfo.BlowerServiceDue)
+                        Text: =If(IsBlank(DataCardValue69.Text), "Enter the odometer to check", Value(DataCardValue69.Text) >= varTruckInfo.BlowerServiceDueKm, "Overdue", varTruckInfo.BlowerServiceDueKm - Value(DataCardValue69.Text) <= 1000, "Due within 1,000 km", "OK")
+                        Visible: =!varReviewing && !IsBlank(varTruckInfo.BlowerServiceDueKm)
                         Width: =Parent.Width - 220
                         Wrap: =true
                         X: =190
@@ -5281,7 +5299,7 @@ Screens:
                         Visible: =Parent.DisplayMode=DisplayMode.Edit
                         Width: =Parent.Width - 60
                         X: =30
-                        Y: =If(DataCardValue114.Visible, DataCardValue114.Y + DataCardValue114.Height, lblBlowerServiceDueTruckDate.Y + lblBlowerServiceDueTruckDate.Height)
+                        Y: =If(DataCardValue114.Visible, DataCardValue114.Y + DataCardValue114.Height, lblAccBlowerServiceKmTruckKm.Y + lblAccBlowerServiceKmTruckKm.Height)
                   - StarVisible114:
                       Control: Label@2.5.1
                       MetadataKey: FieldRequired
@@ -5303,7 +5321,7 @@ Screens:
                         Width: =30
                         Wrap: =false
                         Y: =DataCardKey114.Y
-                  - btnBlowerServiceDuePhoto:
+                  - btnAccBlowerServiceKmPhoto:
                       Control: Classic/Button@2.2.0
                       Properties:
                         BorderColor: =RGBA(8, 144, 144, 1)
@@ -5319,7 +5337,7 @@ Screens:
                         HoverFill: =RGBA(226, 243, 242, 1)
                         OnSelect: |-
                           =Set(varPhotoType, "Accessory");
-                          Set(varPhotoItem, "Blower service due date");
+                          Set(varPhotoItem, "Blower service due (km)");
                           Navigate(scrPhotos)
                         PressedBorderColor: =RGBA(0, 112, 112, 1)
                         PressedColor: =RGBA(0, 112, 112, 1)
@@ -5329,24 +5347,24 @@ Screens:
                         RadiusTopLeft: =10
                         RadiusTopRight: =10
                         Size: =14
-                        Text: =If(!IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "Blower service due date")), "Retake photo", "Take photo")
-                        Visible: =!varReviewing && IsBlank(varTruckInfo.BlowerServiceDue)
+                        Text: =If(!IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "Blower service due (km)")), "Retake photo", "Take photo")
+                        Visible: =!varReviewing && IsBlank(varTruckInfo.BlowerServiceDueKm)
                         Width: =150
                         X: =30
                         Y: =ErrorMessage114.Y + ErrorMessage114.Height - 4
-                  - lblBlowerServiceDuePhoto:
+                  - lblAccBlowerServiceKmPhoto:
                       Control: Label@2.5.1
                       Properties:
                         BorderStyle: =BorderStyle.None
-                        Color: =If(!IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "Blower service due date")), RGBA(0, 112, 112, 1), RGBA(196, 49, 75, 1))
+                        Color: =If(!IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "Blower service due (km)")), RGBA(0, 112, 112, 1), RGBA(196, 49, 75, 1))
                         Font: =Font.'Segoe UI'
                         FontWeight: =FontWeight.Semibold
                         Height: =56
                         PaddingBottom: =12
                         PaddingLeft: =0
                         Size: =13
-                        Text: =If(!IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "Blower service due date")), "✓ Photo taken", "Photo required")
-                        Visible: =!varReviewing && IsBlank(varTruckInfo.BlowerServiceDue)
+                        Text: =If(!IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "Blower service due (km)")), "✓ Photo taken", "Photo required")
+                        Visible: =!varReviewing && IsBlank(varTruckInfo.BlowerServiceDueKm)
                         Width: =Parent.Width - 210
                         X: =192
                         Y: =ErrorMessage114.Y + ErrorMessage114.Height - 4
@@ -12786,8 +12804,8 @@ Screens:
                               "stickers",
                                   If(IsBlank(varTruckInfo.COFExpiry) && IsBlank(DataCardValue113.SelectedDate), 1, 0) +
                                   If(IsBlank(varTruckInfo.COFExpiry) && IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "COF expiry date")), 1, 0) +
-                                  If((IsBlank(varTruckInfo) || varTruckInfo.TruckType.Value = "Frozen") && IsBlank(varTruckInfo.BlowerServiceDue) && IsBlank(DataCardValue114.SelectedDate), 1, 0) +
-                                  If((IsBlank(varTruckInfo) || varTruckInfo.TruckType.Value = "Frozen") && IsBlank(varTruckInfo.BlowerServiceDue) && IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "Blower service due date")), 1, 0) +
+                                  If((IsBlank(varTruckInfo) || varTruckInfo.TruckType.Value = "Frozen") && IsBlank(varTruckInfo.BlowerServiceDueKm) && IsBlank(DataCardValue114.Text), 1, 0) +
+                                  If((IsBlank(varTruckInfo) || varTruckInfo.TruckType.Value = "Frozen") && IsBlank(varTruckInfo.BlowerServiceDueKm) && IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "Blower service due (km)")), 1, 0) +
                                   If(IsBlank(varTruckInfo.TruckServiceDue) && IsBlank(DataCardValue115.SelectedDate), 1, 0) +
                                   If(IsBlank(varTruckInfo.TruckServiceDue) && IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "Truck service due date")), 1, 0) +
                                   If(IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "Net / gross weight plate photo")), 1, 0),
@@ -12972,10 +12990,10 @@ Screens:
                                   "Fill in: " & DataCardKey113.Text & " (Expiry and weight stickers)",
                               IsBlank(varTruckInfo.COFExpiry) && IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "COF expiry date")),
                                   "Photo needed: COF expiry date" & " (Expiry and weight stickers)",
-                              (IsBlank(varTruckInfo) || varTruckInfo.TruckType.Value = "Frozen") && IsBlank(varTruckInfo.BlowerServiceDue) && IsBlank(DataCardValue114.SelectedDate),
+                              (IsBlank(varTruckInfo) || varTruckInfo.TruckType.Value = "Frozen") && IsBlank(varTruckInfo.BlowerServiceDueKm) && IsBlank(DataCardValue114.Text),
                                   "Fill in: " & DataCardKey114.Text & " (Expiry and weight stickers)",
-                              (IsBlank(varTruckInfo) || varTruckInfo.TruckType.Value = "Frozen") && IsBlank(varTruckInfo.BlowerServiceDue) && IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "Blower service due date")),
-                                  "Photo needed: Blower service due date" & " (Expiry and weight stickers)",
+                              (IsBlank(varTruckInfo) || varTruckInfo.TruckType.Value = "Frozen") && IsBlank(varTruckInfo.BlowerServiceDueKm) && IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "Blower service due (km)")),
+                                  "Photo needed: Blower service due (km)" & " (Expiry and weight stickers)",
                               IsBlank(varTruckInfo.TruckServiceDue) && IsBlank(DataCardValue115.SelectedDate),
                                   "Fill in: " & DataCardKey115.Text & " (Expiry and weight stickers)",
                               IsBlank(varTruckInfo.TruckServiceDue) && IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "Truck service due date")),
@@ -13255,9 +13273,9 @@ Screens:
                                   "stickers",
                               IsBlank(varTruckInfo.COFExpiry) && IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "COF expiry date")),
                                   "stickers",
-                              (IsBlank(varTruckInfo) || varTruckInfo.TruckType.Value = "Frozen") && IsBlank(varTruckInfo.BlowerServiceDue) && IsBlank(DataCardValue114.SelectedDate),
+                              (IsBlank(varTruckInfo) || varTruckInfo.TruckType.Value = "Frozen") && IsBlank(varTruckInfo.BlowerServiceDueKm) && IsBlank(DataCardValue114.Text),
                                   "stickers",
-                              (IsBlank(varTruckInfo) || varTruckInfo.TruckType.Value = "Frozen") && IsBlank(varTruckInfo.BlowerServiceDue) && IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "Blower service due date")),
+                              (IsBlank(varTruckInfo) || varTruckInfo.TruckType.Value = "Frozen") && IsBlank(varTruckInfo.BlowerServiceDueKm) && IsEmpty(Filter(colPhotos, Type = "Accessory" && Item = "Blower service due (km)")),
                                   "stickers",
                               IsBlank(varTruckInfo.TruckServiceDue) && IsBlank(DataCardValue115.SelectedDate),
                                   "stickers",

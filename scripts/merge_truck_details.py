@@ -124,7 +124,7 @@ def main(xlsx, outdir):
 LIST_COLS = [  # (header = SharePoint display name, internal name, width)
     ('Truck number', 'Title', 14), ('Truck type', 'TruckType', 12), ('Make', 'Make', 32),
     ('Number of tyres', 'NoOfTyres', 16), ('Active', 'ActiveYN', 9), ('COF expiry', 'COFExpiry', 13),
-    ('Blower service due', 'BlowerServiceDue', 19), ('Truck service due', 'TruckServiceDue', 18)]
+    ('Blower service due (km)', 'BlowerServiceDueKm', 22), ('Truck service due', 'TruckServiceDue', 18)]
 
 
 def _esc(s):

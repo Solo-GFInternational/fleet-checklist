@@ -2446,7 +2446,7 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="Type the odometer reading in km and take a photo of the odometer."
+                          ="The box shows the truck's last reading. Change it to what the odometer shows now, in km, and take a photo of the odometer."
                         Wrap: =true
                   - lblHelpChecklist2B7:
                       Control: Label@2.5.1
@@ -2641,7 +2641,7 @@ Screens:
                         PaddingRight: =0
                         PaddingTop: =10
                         Size: =16
-                        Text: ="Due dates (COF, blower service, truck service)"
+                        Text: ="Due dates (COF, truck service) and blower service (km)"
                         Wrap: =true
                   - lblHelpChecklist2B16:
                       Control: Label@2.5.1
@@ -2767,6 +2767,23 @@ Screens:
                         Size: =14
                         Text: |-
                           ="If the office has not filled in a date, you see a date box and a Take photo button instead. Pick the date from the sticker on the truck and take a photo of the sticker."
+                        Wrap: =true
+                  - lblHelpChecklist2B22:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(31, 41, 51, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Normal
+                        Height: =24
+                        PaddingBottom: =0
+                        PaddingLeft: =0
+                        PaddingRight: =0
+                        PaddingTop: =0
+                        Size: =14
+                        Text: |-
+                          ="Blower service (freezer trucks) is due at a kilometre reading, not a date. You see the km from the truck list and a label that compares it with the odometer you entered: OK, Due within 1,000 km, or Overdue. If the office has not filled it in, type the km from the blower sticker and take a photo of the sticker."
                         Wrap: =true
             - conHelpTopicChecklist3:
                 Control: GroupContainer@1.5.0
@@ -3819,7 +3836,7 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="3.  Fill in Area, No of invoices and Start mileage (km). Add your Partner if you have one."
+                          ="3.  Fill in Area and No of invoices. Start mileage (km) shows the truck's last reading: check it against the odometer and change it if needed. Add your Partner if you have one."
                         Wrap: =true
                   - lblHelpRunTripB5:
                       Control: Label@2.5.1
