@@ -25,7 +25,7 @@ Every step is a tick box. To tick one, change `- [ ]` to `- [x]` in VS Code. Wit
 
 - [ ] **1.** **Permissions setup has run.** `scripts/setup_app_permissions.js` must already have run on the site. It creates the groups **Fleet App Drivers** and **Fleet App Reviewers** and the permission levels **Fleet App Driver** and **Fleet App Reviewer**, which the new lists reuse.
   - If it hasn't, run it first, the same way as the scripts in Step 1.
-  - Background: [PROJECT_HISTORY.md](../PROJECT_HISTORY.md) "Update 23 Nov 2026: app-managed access".
+  - Background: [PROJECT_HISTORY.md](../../PROJECT_HISTORY.md) "Update 23 Nov 2026: app-managed access".
 - [ ] **2.** **The branch is merged.** Merge `meeting-changes-2026-11` into `main`, or work from that branch, so the files you paste are the latest.
 - [ ] **3.** **Pick a quiet time.** Pasting screens changes the live app only after **Publish**, but the SharePoint scripts change the lists straight away.
 
@@ -92,8 +92,8 @@ Run these in order, each one dry run first.
   - Active
   - COF expiry, Blower service due, Truck service due
 - **Permissions:** Drivers can read; Reviewers can edit, so the office keeps the dates current.
-- **Paste the trucks into the script:** copy `files/Fleet Trucks.csv` (the 33 trucks; kept on the project owner's PC, not in git) between the backticks of `CSV_TEXT`. It comes from the office's truck workbook (Details and Tires sheets matched by registration). It fills Truck type (Dry → Ambient, Freezer → Frozen), Make, Number of tyres (the Tires count minus the spare) and COF expiry. Blower service due and Truck service due are left for reviewers.
-  - When the office sends a new workbook: save it as `files/Truck Details updated.xlsx`, run `py -3 -I scripts/merge_truck_details.py "files/Truck Details updated.xlsx" files`, read its `NOTE` lines, and paste the new `files/Fleet Trucks.csv` between the backticks of `CSV_TEXT`.
+- **Paste the trucks into the script:** copy `files/sample-data/Fleet Trucks.csv` (the 33 trucks; kept on the project owner's PC, not in git) between the backticks of `CSV_TEXT`. It comes from the office's truck workbook (Details and Tires sheets matched by registration). It fills Truck type (Dry → Ambient, Freezer → Frozen), Make, Number of tyres (the Tires count minus the spare) and COF expiry. Blower service due and Truck service due are left for reviewers.
+  - When the office sends a new workbook: save it as `files/official-docs/Truck Details updated.xlsx`, run `py -3 -I scripts/merge_truck_details.py "files/official-docs/Truck Details updated.xlsx" files/sample-data`, read its `NOTE` lines, and paste the new `files/sample-data/Fleet Trucks.csv` between the backticks of `CSV_TEXT`.
   - Trucks already in the list are updated with the sheet's values (`UPDATE_EXISTING = true`). Blank cells never clear anything, and the two service dates are never touched.
 - **If you ran an earlier version** that created `LastOdometer` / `LastOdometerDate`, delete those two columns: List settings → click the column → **Delete**. The app no longer uses them.
 
@@ -132,7 +132,7 @@ Run these in order, each one dry run first.
 
 ### 2.1 SaveFleetPhotos: add two inputs
 
-The run sheet now uploads invoice photos through this flow, tagged with the run and the stop. Background: [PROJECT_HANDOVER.md §4.3](../PROJECT_HANDOVER.md#43-power-apps-flow-savefleetphoto).
+The run sheet now uploads invoice photos through this flow, tagged with the run and the stop. Background: [PROJECT_HANDOVER.md §4.3](../../PROJECT_HANDOVER.md#43-power-apps-flow-savefleetphoto).
 
 - [ ] **1.** Power Automate → **My flows** → **SaveFleetPhotos** → **Edit**.
 - [ ] **2.** Click the trigger card, **When Power Apps calls a flow (V2)**.
@@ -155,7 +155,7 @@ Three things are added or changed:
 - [ ] **2.** **Invoice photos on the email.** The run's invoice photos (the newest copy of each) are attached as JPEGs, as many as fit in about 19 MB. The email says how many there are and how many are attached, and links to Fleet Photos filtered to that run, so every photo can be opened.
 - [ ] **3.** **Mark as emailed once.** Your **Update item** currently sits inside a *For each* over the stops, so it updates the same run once per stop (about 70 times). It moves out of the loop.
 
-Background: [PROJECT_HANDOVER.md §4.5](../PROJECT_HANDOVER.md#45-run-sheet-submission-email-flow).
+Background: [PROJECT_HANDOVER.md §4.5](../../PROJECT_HANDOVER.md#45-run-sheet-submission-email-flow).
 
 The flow uses only the SharePoint and Office 365 Outlook connections it already has. **There's no invoice PDF:** every standard way to make one needs something this tenant doesn't have. OneDrive *Convert file* needs a working OneDrive connection, Word Online *Convert to PDF* isn't in the M365 licence, and SharePoint's own `?format=pdf` replies with a redirect the connector can't follow (all tried 24 Nov 2026). The others are premium connectors.
 
@@ -171,15 +171,15 @@ The flow uses only the SharePoint and Office 365 Outlook connections it already 
 | `PHOTOS_LIBRARY`                                | `Fleet Photos`                    | The photo library's name exactly as SharePoint shows it                                                               |
 | `PHOTOS_URL_NAME`                               | `Fleet Photos`                    | Open the library and look at the address bar: the part after the site name (spaces show as `%20`), for the email link |
 | `FAILURE_EMAIL`                                 | empty (off)                       | Your email address, if you want to be told when the flow fails                                                        |
-| `WAIT_MINUTES`, `MAX_CHECKS`, `ATTACH_LIMIT_MB` | 2, 30, 19                         | Leave as they are unless you want a shorter or longer wait                                                            |
+| `WAIT_MINUTES`, `MAX_CHECKS`, `ATTACH_LIMIT_MB` | 1, 15, 19                         | Leave as they are unless you want a shorter or longer wait                                                            |
 
 You don't need to fill in the site address, list IDs or email recipients. The script reads them from your export.
 
 - [ ] **A1.** Run it (from the repo folder, in a terminal):
   ```
-  py -3 -I scripts/build_submission_email_flow.py files "files/Solo_20261123212614.zip"
+  py -3 -I scripts/build_submission_email_flow.py files/workflows "files/workflows/<run sheet email export>.zip"
   ```
-  It writes `files/Run Sheet - Submission email v2 - import package.zip`. Zip files in `files/` are git-ignored, because they contain your site address and list IDs.
+  It writes `files/workflows/Run Sheet - Submission email v2 - import package.zip`. Zip files in `files/` are git-ignored, because they contain your site address and list IDs.
 - [ ] **A2.** Delete any earlier imported **Run Sheet - Submission email v2** (**⋯ → Delete**), so only one copy exists. Then Power Automate → **My flows** → **Import** → **Import Package (Legacy)** → **Upload** → pick the new .zip.
 - [ ] **A3.** On the import page:
   - Next to the flow, click **Update** under *Import setup* → **Create as new** → **Save**.
@@ -241,7 +241,7 @@ Steps 0–8 below are the same changes done by hand. You only need them if the i
     ```
   - **Change limits:** **Count** `40`, **Timeout** `PT2H`.
 
-  It stops when every stop and every invoice photo is in, or after 30 checks (about an hour), whichever comes first. Runs from before this release have no `NoofStops`, so they don't wait at all, as today.
+  It stops when every stop and every invoice photo is in, or after 15 checks (about 15 minutes: one check a minute, changed 1 Dec 2026), whichever comes first. Runs from before this release have no `NoofStops`, so they don't wait at all, as today.
 - [X] **4.** **Inside** the Do until, in this order:
 
   - [X] **1.** **Control – Delay**, renamed `Wait a minute`: **Count** `2`, **Unit** Minute.
@@ -335,7 +335,7 @@ Steps 0–8 below are the same changes done by hand. You only need them if the i
 
 **If fewer photos are attached than taken,** they didn't fit in about 19 MB together; the link shows them all. **If none are attached,** check **Get invoice files**: an empty result means the photos have no `RunKey` (SaveFleetPhotos step 2.1 not done, or the app not re-published).
 
-**Email sender:** this keeps sending from the flow owner's mailbox, as today. To send from the shared mailbox with Send As only: open **Send an email (V2)** > Show advanced options > **From (Send as)** = the shared mailbox. **Send an email from a shared mailbox (V2)** also needs **Full Access** (without it: "The specified object was not found in the store").
+**Email sender:** this keeps sending from the flow owner's mailbox, as today. To send from **GFIF-Fleet Checklist** (IT, 1 Dec 2026), the flow must run on a **System.Application** Outlook connection, because only that account has Send As on the mailbox: keep **Send an email (V2)** (the package builder finds it by name) and set **From (Send as)** = GFIF-Fleet Checklist. Steps to move a flow: PROJECT_HANDOVER 4.6.
 
 The app doesn't call this flow; the SharePoint trigger starts it. So there's nothing to add in Power Apps Studio for it.
 
@@ -405,17 +405,17 @@ The app doesn't call this flow; the SharePoint trigger starts it. So there's not
 
 | From             | What                                                                                                                                       | Then                                                                                                                                                                                                                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Pawan**  | Approval of the wording: [Fleet Checklist - item wording for approval.docx](<Fleet%20Checklist%20-%20item%20wording%20for%20approval.docx>) | Update `proposedName` in `scripts/checklist_items.json` for any changes, run `py -3 -I scripts/build_pretrip_screen.py screens`, then run `create_checklist_v2_columns.js` with `MODE = 'rename'`. No app paste is needed unless items were added or removed |
+| **Pawan**  | Approval of the wording: [Fleet Checklist - item wording for approval.docx](<../official-docs/Fleet%20Checklist%20-%20item%20wording%20for%20approval.docx>) | Update `proposedName` in `scripts/checklist_items.json` for any changes, run `py -3 -I scripts/build_pretrip_screen.py screens`, then run `create_checklist_v2_columns.js` with `MODE = 'rename'`. No app paste is needed unless items were added or removed |
 | **Krish**  | The truck table (number, type, tyres, dates) and which items are Frozen-only                                                               | Import the table with `create_trucks_list.js` (1.3). Set `truckType` in `checklist_items.json`, regenerate, and paste `scrPreTrip` again                                                                                                                       |
 | **Office** | Each truck's COF, blower and truck service dates                                                                                           | Typed straight into GF Fleet Trucks                                                                                                                                                                                                                                    |
 | **Labels** | A photo of the COF and blower stickers, plus what your phone reads if they have a QR code or barcode                                       | Decides whether a "Scan" button can fill the dates (free) or would need AI Builder (premium)                                                                                                                                                                           |
-| **IT**     | Full Access on the shared mailbox (Send As granted 25 Nov)                                                                                                              | Switch Run Sheet - Submission email to **Send an email from a shared mailbox (V2)**                                                                                                                                                                              |
+| **IT**     | Done 1 Dec: shared mailbox GFIF-Fleet Checklist (System.Application Full Access + Send As; owner Full Access). Still to confirm: System.Application's Edit on the Fleet Operations lists, and its sign-in | Move each flow to System.Application; **Send an email (V2)** with **From (Send as)** = GFIF-Fleet Checklist (PROJECT_HANDOVER 4.6) |
 
 ## Where things are documented
 
 | Topic                                | Document                                                                             |
 | ------------------------------------ | ------------------------------------------------------------------------------------ |
-| Lists, columns and flows (reference) | [PROJECT_HANDOVER.md](../PROJECT_HANDOVER.md) §4 and "Meeting changes (23 Nov 2026)" |
-| Why things were decided              | [PROJECT_HISTORY.md](../PROJECT_HISTORY.md)                                           |
-| Screen and naming rules              | [CLAUDE.md](../CLAUDE.md)                                                             |
-| Roles and process                    | [README.md](../README.md)                                                             |
+| Lists, columns and flows (reference) | [PROJECT_HANDOVER.md](../../PROJECT_HANDOVER.md) §4 and "Meeting changes (23 Nov 2026)" |
+| Why things were decided              | [PROJECT_HISTORY.md](../../PROJECT_HISTORY.md)                                           |
+| Screen and naming rules              | [CLAUDE.md](../../CLAUDE.md)                                                             |
+| Roles and process                    | [README.md](../../README.md)                                                             |

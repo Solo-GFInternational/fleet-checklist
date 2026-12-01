@@ -12,7 +12,7 @@ Reads the "Details" and "Tires" sheets of the truck workbook, matches rows by re
 
 Blower service due and Truck service due are not in the workbook; reviewers fill them in SharePoint.
 
-Usage:  py -3 -I scripts/merge_truck_details.py "files/Truck Details updated.xlsx" files
+Usage:  py -3 -I scripts/merge_truck_details.py "files/official-docs/Truck Details updated.xlsx" files/sample-data
 Needs only the Python standard library (reads the .xlsx XML directly).
 """
 import csv

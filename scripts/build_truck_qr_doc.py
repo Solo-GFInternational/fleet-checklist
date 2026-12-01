@@ -2,7 +2,7 @@
 the barcode scanner on the Fleet Checklist app's Home screen.
 
 Usage:
-    py -3 -I scripts/build_truck_qr_doc.py "files/Fleet Trucks.csv" files
+    py -3 -I scripts/build_truck_qr_doc.py "files/sample-data/Fleet Trucks.csv" files/sample-data
 
 Arguments:
     1. The trucks CSV (header Truck,Type,Make,Tyres,COF).

@@ -21,7 +21,7 @@ the first package when its trigger is on Fleet Checklist; GF Fleet Trucks is nam
 Usage (from the repo folder):
     py -3 -I scripts/build_truck_update_flows.py <output folder> <Fleet Checklist flow .zip> <Run Sheets flow .zip>
 e.g.
-    py -3 -I scripts/build_truck_update_flows.py files "files/FleetChecklist_20261129085821.zip" "files/RunSheetsubmissionflow_20261129085240.zip"
+    py -3 -I scripts/build_truck_update_flows.py files/workflows "files/workflows/<checklist flow export>.zip" "files/workflows/<run sheet email export>.zip"
 
 Then for each new package: Power Automate -> My flows -> Import -> Import Package (Legacy) ->
 upload -> "Create as new" -> pick your SharePoint (and, if listed, Outlook) connection -> Import

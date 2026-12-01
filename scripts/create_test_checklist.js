@@ -23,7 +23,7 @@
   const LIST = 'Fleet Checklist';
   const PHOTO_LIBRARY = 'Fleet Photos';   // the document library SaveFleetPhotos writes to
   const PHOTO_FOLDER = '';                // sub-folder inside it, e.g. 'Checklist photos' ('' = top level)
-  // Test registrations from files/Fiji Number Plate QR Codes samples.docx; one is picked at random each run.
+  // Test registrations from files/sample-data/Fiji Number Plate QR Codes samples.docx; one is picked at random each run.
   const TRUCKS = ['FJ 101', 'CA 203', 'KI 123', 'LA 456', 'HX 789', 'GV 312', 'EF 645', 'JK 908', 'BN 274'];
   const TRUCK = TRUCKS[Math.floor(Math.random() * TRUCKS.length)];
   const NO_ANSWERS = 2;                   // how many Yes/No questions to answer "No"

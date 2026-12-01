@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "In-app user manual (scrHelp), one guide per role. Edit here, then run: py -3 -I scripts/build_help_screen.py screens files. roleOrder lists the topics each role sees, in order. Blocks: [\"h\", text] sub-heading, [\"p\", text], [\"step\", text] (numbered automatically), [\"tip\", text], [\"warn\", text], [\"shot\", id, optional caption]. Shots are listed in 'shots' and taken by hand (see files/Manual - screenshot list.md).",
+  "description": "In-app user manual (scrHelp), one guide per role. Edit here, then run: py -3 -I scripts/build_help_screen.py screens files/instructions. roleOrder lists the topics each role sees, in order. Blocks: [\"h\", text] sub-heading, [\"p\", text], [\"step\", text] (numbered automatically), [\"tip\", text], [\"warn\", text], [\"shot\", id, optional caption]. Shots are listed in 'shots' and taken by hand (see files/instructions/Manual - screenshot list.md).",
   "intro": {
     "Driver": "This guide shows you how to use the Fleet Checklist app, step by step. Tap a topic to read it. Tap the arrow at the top left to go back.",
     "Reviewer": "This guide shows you how to use the Fleet Checklist app as a Reviewer. You can do everything a driver can, and you also check and sign off checklists, run sheets and daily reviews. Tap a topic to read it.",

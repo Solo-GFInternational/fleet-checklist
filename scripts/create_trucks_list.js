@@ -25,8 +25,8 @@
   Fleet App Reviewer (edit items: the office keeps the due dates current). A Read grant that an earlier
   run gave Fleet App Reviewers is removed. Edit the trucks in SharePoint.
 
-  Import: paste files/Fleet Trucks.csv into CSV_TEXT (truck data is kept out of git), made from the office's workbook by
-    py -3 -I scripts/merge_truck_details.py "files/Truck Details updated.xlsx" files
+  Import: paste files/sample-data/Fleet Trucks.csv into CSV_TEXT (truck data is kept out of git), made from the office's workbook by
+    py -3 -I scripts/merge_truck_details.py "files/official-docs/Truck Details updated.xlsx" files/sample-data
   (header row Truck,Type,Make,Tyres,COF; also accepted: TruckService (date), BlowerService (km), Odometer (km); dates as yyyy-mm-dd
   or dd/mm/yyyy; Type Dry/Ambient -> Ambient, Freezer/Frozen -> Frozen). Truck numbers are written the way
   the app writes them (upper case, a space after the 2-letter prefix: "fj101" -> "FJ 101").

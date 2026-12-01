@@ -69,7 +69,7 @@ All three are built as Word files laid out for **Forms Quick Import** (forms.off
 
 ### 2.1 Fleet Pre-Trip Checklist
 
-File: [Fleet Pre-Trip Checklist - MS Forms import.docx](<Fleet Pre-Trip Checklist - MS Forms import.docx>)
+File: `Fleet Pre-Trip Checklist - MS Forms import.docx` (removed 1 Dec 2026; in git history, or rebuild with `scripts/build_forms.py`)
 
 Current layout in `build_forms.py` (52 questions):
 
@@ -100,7 +100,7 @@ Manual settings after import:
 
 ### 2.2 Fitness for Driving – Driver Declaration
 
-File: [Fitness for Driving Driver Declaration - MS Forms import.docx](<Fitness for Driving Driver Declaration - MS Forms import.docx>) (19 questions, rebuilt 23 Oct 2026, re-saved through Word).
+File: `Fitness for Driving Driver Declaration - MS Forms import.docx` (removed 1 Dec 2026; in git history, or rebuild with `scripts/build_forms.py`) (19 questions, rebuilt 23 Oct 2026, re-saved through Word).
 
 | Section | Questions |
 | --- | --- |
@@ -114,7 +114,7 @@ File: [Fitness for Driving Driver Declaration - MS Forms import.docx](<Fitness f
 
 ### 2.3 Vehicle Run Sheet
 
-File: [Vehicle Run Sheet - MS Forms import.docx](<Vehicle Run Sheet - MS Forms import.docx>) (197 questions). Built from **SOP page 9 (Appendix II)**. Form title "Driver Responsibilities and Customer Service".
+File: `Vehicle Run Sheet - MS Forms import.docx` (removed 1 Dec 2026; in git history, or rebuild with `scripts/build_forms.py`) (197 questions). Built from **SOP page 9 (Appendix II)**. Form title "Driver Responsibilities and Customer Service".
 
 | Section | Questions | Notes |
 | --- | --- | --- |
@@ -152,14 +152,14 @@ Manual settings after import:
 | [build_forms.py](build_forms.py) | 23 Oct | Generates the Forms Quick Import .docx files |
 | [build_lists.py](build_lists.py) | 23 Oct | Generates Excel starter files for creating SharePoint lists |
 | [email-templates/](email-templates/) | 23 Oct | HTML email bodies for Power Automate alerts |
-| [Fleet Pre-Trip Checklist - MS Forms import.docx](<Fleet Pre-Trip Checklist - MS Forms import.docx>) | 23 Oct | Forms import file (stale vs script, see 2.1) |
-| [Fitness for Driving Driver Declaration - MS Forms import.docx](<Fitness for Driving Driver Declaration - MS Forms import.docx>) | 23 Oct | Forms import file |
-| [Vehicle Run Sheet - MS Forms import.docx](<Vehicle Run Sheet - MS Forms import.docx>) | 20 Oct | Forms import file (18 stops; live form has 17) |
-| [Fleet Pre-Trip Checks.xlsx](<Fleet Pre-Trip Checks.xlsx>) | 23 Oct | List template, 57 columns (generated, sample row only) |
-| [Driver Declarations.xlsx](<Driver Declarations.xlsx>) | 23 Oct | List template, 21 columns (generated, sample row only) |
-| [Vehicle Run Sheets - SharePoint list.xlsx](<Vehicle Run Sheets - SharePoint list.xlsx>) | 21 Oct | List template, 18 columns |
-| [Vehicle Run Sheet Stops - SharePoint list.xlsx](<Vehicle Run Sheet Stops - SharePoint list.xlsx>) | 21 Oct | List template, 11 columns |
-| [Forms Test Data Generator.xlsx](<Forms Test Data Generator.xlsx>) | 27 Oct | Formula-driven generator of random dummy test responses via pre-filled links |
+| ~~Fleet Pre-Trip Checklist - MS Forms import.docx~~ (removed 1 Dec 2026, in git history) | 23 Oct | Forms import file (stale vs script, see 2.1) |
+| ~~Fitness for Driving Driver Declaration - MS Forms import.docx~~ (removed 1 Dec 2026, in git history) | 23 Oct | Forms import file |
+| ~~Vehicle Run Sheet - MS Forms import.docx~~ (removed 1 Dec 2026, in git history) | 20 Oct | Forms import file (18 stops; live form has 17) |
+| ~~Fleet Pre-Trip Checks.xlsx~~ (removed 1 Dec 2026, in git history) | 23 Oct | List template, 57 columns (generated, sample row only) |
+| ~~Driver Declarations.xlsx~~ (removed 1 Dec 2026, in git history) | 23 Oct | List template, 21 columns (generated, sample row only) |
+| ~~Vehicle Run Sheets - SharePoint list.xlsx~~ (removed 1 Dec 2026, in git history) | 21 Oct | List template, 18 columns |
+| ~~Vehicle Run Sheet Stops - SharePoint list.xlsx~~ (removed 1 Dec 2026, in git history) | 21 Oct | List template, 11 columns |
+| ~~Forms Test Data Generator.xlsx~~ (removed 1 Dec 2026, in git history) | 27 Oct | Formula-driven generator of random dummy test responses via pre-filled links |
 | [DC 16.0 … V007 16.07.2025.pdf](<DC 16.0 DRIVER RESPONSIBILITIES & CUSTOMER SERVICE V007 16.07.2025.pdf>) | – | Source SOP |
 | [21102026103050-0001.pdf](21102026103050-0001.pdf) | 21 Oct | Scan of the paper Fitness for Driving declaration (image only, no text layer) |
 
@@ -197,7 +197,7 @@ Inline-styled HTML bodies for Office 365 Outlook "Send an email (V2)" (paste int
 | [flow-failure.html](email-templates/flow-failure.html) | A flow failed, response may be missing | `FLOW_NAME`, `FAIL_TIME`, `RESPONSE_ID`, `RUN_LINK` |
 | [preview.html](email-templates/preview.html) | Open in a browser to see all three (Option A, Option B, failure) | – |
 
-Email alerts from the shared mailbox: see 4.6 (Send As granted, Full Access pending).
+Email from the shared mailbox **GFIF-Fleet Checklist**: see 4.6 (set up by IT 1 Dec 2026).
 
 ### 3.4 Test data
 
@@ -311,7 +311,7 @@ Setup: run `scripts/setup_app_permissions.js` (groups, permission levels, list p
 - **Mark as sent:** an *Update item* sets Submission Emailed (it also re-writes No of invoices and Start mileage, which are required columns).
 
 **Changes for the Nov 2026 release (not built yet):**
-- **Wait for the whole run.** Drivers are add-only, so the app creates the trip already Open, then its stops, then any invoice photos still waiting. The fixed 1-minute Delay becomes a *Do until* that checks every 2 minutes, for up to about an hour, until the run's stops reach `NoofStops` and its distinct invoice photos (Fleet Photos, `RunKey`) reach `NoofInvoicePhotos`. The app writes `NoofStops`, `NoofInvoicePhotos` and `RunKey` onto the trip when it creates it.
+- **Wait for the whole run** (since 1 Dec 2026: one check a minute, up to 15 checks, then it sends what has arrived; set by `scripts/fix_runsheet_email_photos.py`). Drivers are add-only, so the app creates the trip already Open, then its stops, then any invoice photos still waiting. The fixed 1-minute Delay becomes a *Do until* that checks every 2 minutes, for up to about an hour, until the run's stops reach `NoofStops` and its distinct invoice photos (Fleet Photos, `RunKey`) reach `NoofInvoicePhotos`. The app writes `NoofStops`, `NoofInvoicePhotos` and `RunKey` onto the trip when it creates it.
 - **Invoice photos on the email.** The flow takes the run's invoice photos from Fleet Photos (by `RunKey`, newest copy per stop and slot) and attaches them as JPEGs named `Stop<N>_Invoice<k>.jpg`, as many as fit in about 19 MB. The email says "Invoices: N photos, M attached" and links to Fleet Photos filtered to the run (`AllItems.aspx?FilterField1=RunKey&FilterValue1=…`). Only the SharePoint and Outlook connections are used.
 - **No invoice PDF (24 Nov 2026).** Every standard (non-premium) route was tried and fails in this tenant: OneDrive *Convert file* (the flow owner's OneDrive connection doesn't work), Word Online (Business) *Convert to PDF* (not in the M365 licence) and SharePoint `?format=pdf` through *Send an HTTP request to SharePoint* (302 redirect the connector can't follow). Revisit only if one of those becomes available.
 - **Update item** moves out of the *For each* over the stops. Today it updates the same run once per stop.
@@ -319,7 +319,9 @@ Setup: run `scripts/setup_app_permissions.js` (groups, permission levels, list p
 
 The app no longer calls a flow for this, so it works even if the driver closes the app straight after submitting.
 
-**Build steps:** click-by-click in [files/Setup guide - Nov 2026 release.md](<files/Setup guide - Nov 2026 release.md>), Step 2.2.
+**Build steps:** click-by-click in [files/instructions/Setup guide - Nov 2026 release.md](<files/instructions/Setup guide - Nov 2026 release.md>), Step 2.2.
+
+**Invoice photos that won't open (fixed 1 Dec 2026):** photos saved before the SaveFleetPhotos fix (29 Nov) are base64 text with a .jpg name. `scripts/fix_runsheet_email_photos.py files/workflows "<export>.zip"` builds an Update package whose email decodes such files before attaching them (Stored_text / Photo_bytes in For_each_invoice), sets Title on Update item, and also alerts when the Condition is skipped.
 
 ### 4.5b Automated flows: UpdateTruckFromSubmissions (29 Nov 2026)
 
@@ -347,13 +349,62 @@ Build them by hand: import packages made by `scripts/build_truck_update_flows.py
 
 Test: submit a checklist with a higher odometer than the truck's, wait a minute, check GF Fleet Trucks; then open a new checklist for that truck: the odometer box is pre-filled with it and shows "Last reading … km on …".
 
+### 4.5c Fleet Checklist review spreadsheet (template)
+
+`files/workflows/Fleet Checklist review template.xlsx` is the empty workbook the 4.5d flow copies for each signed-off checklist and fills with one row. It has one sheet, `Checklist`, holding a table named **`tblChecklist`** (headers only) whose columns come from `scripts/checklist_export_columns.py`. Failed items, driver comments and the defects count come first, No answers and a defects count above 0 show red, and the header row and first 9 columns are frozen. Rebuild it after any checklist item change with `py -3 -I scripts/build_checklist_review_template.py files`, then upload it again. It goes on the Fleet Operations site in **Documents › `Fleet Checklist exports` › `_template`** (the path 4.5d step 2 reads; the filled copies are saved at the root of `Fleet Checklist exports`), replacing the old file. **Don't rename the table `tblChecklist`, the sheet or the headers, and don't add rows in Excel**: the flow's "Add a row into a table" step finds the table by name and the columns by header. The red highlights are conditional formats on row 2 that grow with the table.
+
+### 4.5d Fleet Checklist Submission: review spreadsheet and email (1 Dec 2026)
+
+**Fleet Checklist Submission** (automated, trigger: Fleet Checklist item modified, Approval for Delivery set and `MEXSent` not true) emails a signed-off checklist for entry into MEX, then sets `MEXSent`. Changes asked for by the logistics manager (1 Dec 2026): items in the inspection form's order, driver comments shown prominently, failed items first, a Defects count column, failed items in red.
+
+**Part 1: import package (no designer work).** `scripts/build_checklist_mex_flow.py` rebuilds the flow from an export:
+- **Columns** come from `scripts/checklist_export_columns.py` (the same list the Excel template is built from): Checklist ID, Submitted, Truck number, Driver name, Site, **Defects count, Failed items, Driver comments**, Other comments, then every other item in the app's order and wording, then the sign-off.
+- **Driver comments** come from **GF Fleet Checklist Defects** (Get items, `ChecklistID eq` the checklist's ID): "Item: comment" per No, joined with "; ". Items are named with the app's wording (fallback: the row's Title).
+- **Email:** under the opening paragraph, "Defects: N" in large red text and a table of each failed item with the driver's comment, rows red (#FADBD8 / #9C0006), plus the driver's remarks; or a green "Defects: 0 - no defects". The old "Items answered No" row is gone. To, CC, Subject and the rest of the body are unchanged.
+- **Excel_row** step: the same row as a {header: value} object, for Part 2.
+- The CSV attachment stays (new column order), so the email works before Part 2 is done.
+
+Steps:
+1. **Export the live flow first** (My flows → Fleet Checklist Submission → Export → Package (.zip)) and save it in `files/workflows/`. The builder keeps the exported To/CC, so an old export would undo later recipient changes.
+2. `py -3 -I scripts/build_checklist_mex_flow.py files/workflows "files/<export>.zip"` → `files/workflows/Fleet Checklist Submission - fixed package.zip`.
+3. Import → Import Package (Legacy) → Update the existing flow → pick the SharePoint and Office 365 Outlook connections → Import. Open the flow and check the recipients.
+4. The flow owner needs Read on **GF Fleet Checklist Defects**. If *Get_defect_comments* fails with "list not found", open it and pick the list from the drop-down (the package names it by title).
+
+**Part 2: the .xlsx attachment with red cells (by hand in the designer).** The red highlight needs a real .xlsx, written by the Excel Online (Business) connector, which can't be added by package. Copy file can't rename, so the template is read and written as a new file.
+1. **Template:** on the Fleet Operations site, in **Documents**, create folder `Fleet Checklist exports` and inside it `_template`. Make it with `py -3 -I scripts/build_checklist_review_template.py files/workflows` (the copy in `files/workflows/` is not kept) and upload `files/workflows/Fleet Checklist review template.xlsx` there (table `tblChecklist`; do not rename the headers, they must match `checklist_export_columns.py`). The flow owner needs Edit on the folder.
+2. Open the flow → Edit. Under **Final_CSV** click **+** → Add an action → SharePoint **Get file content using path**: Site Address = Fleet Operations, File Path = browse to `/Shared Documents/Fleet Checklist exports/_template/Fleet Checklist review template.xlsx`. Rename it `Get_template`.
+3. **+** → SharePoint **Create file**: Site Address = Fleet Operations, Folder Path = `/Shared Documents/Fleet Checklist exports`, File Name = expression `concat('Fleet Checklist ', coalesce(triggerOutputs()?['body/field_1'], 'No truck'), ' ', convertFromUtc(utcNow(), 'Fiji Standard Time', 'yyyy-MM-dd HHmm'), ' ID', triggerOutputs()?['body/ID'], '.xlsx')`, File Content = expression `body('Get_template')`. Rename it `Create_xlsx`.
+4. **+** → Excel Online (Business) **Add a row into a table** (sign in to create the Excel connection if asked): Location = the Fleet Operations site, Document Library = Documents, File = expression `outputs('Create_xlsx')?['body/Id']`, Table = **Enter custom value** `tblChecklist`. Because the file is dynamic the designer shows **Row** as one box: expression `outputs('Excel_row')`. Rename it `Add_checklist_row`. (If it reports the file not found, use `outputs('Create_xlsx')?['body/Path']` for File; if it reports the file locked, add a 10-second **Delay** before this step.)
+5. **+** → SharePoint **Get file content**: Site Address = Fleet Operations, File Identifier = expression `outputs('Create_xlsx')?['body/Id']`. Rename it `Get_xlsx`.
+6. Open **Send_an_email_(V2)** → Attachments → **+ Add new item**: Attachments Name = expression `outputs('Create_xlsx')?['body/Name']`, Attachments Content = expression `body('Get_xlsx')`. Keep the CSV attachment until the .xlsx is confirmed with the logistics manager, then delete that item.
+7. Check the order is Final_CSV → Get_template → Create_xlsx → Add_checklist_row → Get_xlsx → Send_an_email_(V2) → Update_item. Save.
+8. **Test:** sign off a test checklist with two items answered No (with comments). The email shows "Defects: 2" and a red table with both comments; the attached .xlsx has Defects count 2, the failed items and comments in columns F–H and the No cells red; a copy is in `Fleet Checklist exports`.
+
+**Rebuilding later** (e.g. after a checklist item change): export the live flow again and run the builder on that export. It keeps the Part 2 steps (anything between Final_CSV and the email) and the email's .xlsx attachment as they are; any other step it doesn't know stops it, rather than being dropped.
+
 ### 4.6 Licensing, ownership, service account
 
 - **Drivers ideally have Microsoft 365 accounts** (Frontline F1/F3 are cheaper): Forms then records who submitted and when, and file upload (photos) works only on organisation-only forms. Confirm with IT.
 - Forms + standard SharePoint/Outlook/Teams connectors run on standard M365 licences. Anything premium (Dataverse, premium connectors, Power Apps offline-first on Dataverse) needs Power Apps/Automate premium licences: check before designing for it.
 - **Ownership:** create forms under a Microsoft 365 group / Team (e.g. "Fleet Operations"), not a personal account, so the organisation owns them.
-- **Flows:** add a **co-owner** (still to do); ideally run connections under a dedicated service account so flows survive staff changes.
-- **Email:** **Send an email from a shared mailbox (V2)** needs **Full Access** as well as Send As (with Send As only it fails: "The specified object was not found in the store", 27 Nov 2026). With Send As only, use **Send an email (V2)** with **From (Send as)** = the shared mailbox.
+- **Flows:** the owner's team are co-owners (1 Dec 2026). The flows move to the service account **System.Application** one at a time (steps below), so they survive staff changes.
+- **Email (IT, 1 Dec 2026):** the new shared mailbox **GFIF-Fleet Checklist** sends the flows' emails.
+
+  | Account | On GFIF-Fleet Checklist |
+  | --- | --- |
+  | System.Application (service account the flows run as) | Full Access + Send As |
+  | Project owner | Full Access only (reads the mailbox, Sent Items and replies; **cannot send as it**) |
+
+  So the email step must use a **System.Application** Outlook connection: **Send an email from a shared mailbox (V2)** with Mailbox address = GFIF-Fleet Checklist (preferred: the email is kept in the mailbox's Sent Items), or **Send an email (V2)** with **From (Send as)** = GFIF-Fleet Checklist. With the owner's own connection it fails. **For flows rebuilt by a package builder (Fleet Checklist Submission, run sheet email) keep Send an email (V2) and set From (Send as)**: the builders look for that step by name. Ask IT to turn on Sent Items copies for Send As on the mailbox (`MessageCopyForSentAsEnabled`) so those emails are also kept in its Sent Items. The shared-mailbox action needs Full Access as well as Send As (without it: "The specified object was not found in the store", 27 Nov 2026). New mailbox permissions can take up to an hour to apply.
+- **Moving a flow to System.Application** (Fleet Checklist Submission first; Run Sheet - Submission email once its invoice photos are confirmed):
+  1. Check the flow works under the owner's account first (latest package imported and tested).
+  2. IT confirms System.Application has a licence with Power Automate, a known sign-in (with MFA), and **Edit** on the Fleet Operations lists, Fleet Photos and `Documents > Fleet Checklist exports` (Owner as well if SyncAppUser moves, as it manages the SharePoint groups).
+  3. At a quiet time: add System.Application as **co-owner**, then turn the flow **off**.
+  4. Sign in to Power Automate **as System.Application** (private window), open the flow from **Shared with me** > Edit.
+  5. Switch the trigger and every SharePoint, Excel Online and Outlook action to a new System.Application connection, and change the email step as above. No action may still show the owner's connection.
+  6. Save, turn **on** (it may catch up checklists submitted while it was off), and test: the email comes from GFIF-Fleet Checklist and is in its Sent Items.
+  7. Keep the team as co-owners; remove the owner's old connections from the flow once the test passes. Note who holds System.Application's sign-in: a password or MFA change means signing the connections in again.
+  8. Any later package import asks for connections again: pick System.Application's.
 - Rough effort: lists 1–2 h, importing/configuring forms ~1 h, each flow ~½ day, QR codes per truck ~1 h, pilot 1–2 trucks for a week.
 
 ---
@@ -376,7 +427,7 @@ Offline completion estimates given to the user (22 Oct): run sheet online-only ~
 ### Power Apps run sheet (18 Nov 2026)
 
 - One screen, [screens/scrRunSheet.txt](screens/scrRunSheet.txt), with three tabs: **Trip** (creates/updates the parent row in `Run Sheets`) → **Stops** (each stop saved straight to `Run Sheet Details`, linked by the `RunSheet` lookup, numbered by `StopOrder`; no limit, runs are typically ~70 stops) → **Return to CD** (footer fields, then submit).
-- Column names come from the live lists (dumped 18 Nov with [scripts/list_columns.js](scripts/list_columns.js)), not the Excel templates in `files/`. Odd internal names: `NoofInvoices`, `AnalogTemp_x002e_`, `TemponPlugIn`, `QtyonBalanceRecovery` (shown as "Qty on Balance Delivery"), `ActiveYes_x002f_No`, `NoofCtns`. Truck number is `Title` on Run Sheets; destination is `Title` on Run Sheet Details. `InvoiceBalanced` is Yes/No (Boolean).
+- Column names come from the live lists (dumped 18 Nov with [scripts/list_columns.js](scripts/list_columns.js)), not the old Excel list templates (removed 1 Dec 2026). Odd internal names: `NoofInvoices`, `AnalogTemp_x002e_`, `TemponPlugIn`, `QtyonBalanceRecovery` (shown as "Qty on Balance Delivery"), `ActiveYes_x002f_No`, `NoofCtns`. Truck number is `Title` on Run Sheets; destination is `Title` on Run Sheet Details. `InvoiceBalanced` is Yes/No (Boolean).
 - Status: the app writes **Open** on submit (same as Forms submissions: waiting for the Team Leader), and the office sets **Closed**. Since 23 Nov 2026 nothing is written before submit (drivers are add-only), so **In Progress** is no longer used; it stays in the Status choices for older rows.
 - End Mileage, Analog Temp., Temp on Plug In and Qty on Balance Delivery must **not** be Required in SharePoint, or the run can't be saved at the start. The app enforces them on the Return to CD tab instead.
 - Home's Run sheet button reopens the run saved on the phone. It no longer reopens an "In Progress" run from SharePoint, because finishing it would mean editing that row. Finish or clear any run started on the old version before switching.
@@ -386,7 +437,7 @@ Offline completion estimates given to the user (22 Oct): run sheet online-only ~
 ### Power Apps driver declaration (19 Nov 2026)
 
 - [screens/scrDecl.txt](screens/scrDecl.txt) writes to `Driver Declarations`. That list was created from Excel, so its internal names are `field_N`: `Title` = driver name, `field_0` Decl Date (date-time), `field_2` Employee No, `field_3`…`field_16` = D01…D14 (single line of text, "Yes"/"No"), `field_17` Comments (single line of text, 255 max), `field_19`/`field_20` Supervisor Name/Date (office only).
-- Wording is from [files/Fitness for Driving Driver Declaration Form.pdf](<files/Fitness for Driving Driver Declaration Form.pdf>). Each statement is a checkbox (ticked = "Yes", unticked = "No"); any unticked statement makes Comments required and warns the driver to tell their Supervisor. The 40 checklist items on scrPreTrip are checkboxes too (19 Nov 2026); Approval for Delivery and Send for Repairs stay drop-downs. Employee No is pre-filled from the driver's last declaration.
+- Wording is from [files/official-docs/Fitness for Driving Driver Declaration Form.pdf](<files/official-docs/Fitness for Driving Driver Declaration Form.pdf>). Each statement is a checkbox (ticked = "Yes", unticked = "No"); any unticked statement makes Comments required and warns the driver to tell their Supervisor. The 40 checklist items on scrPreTrip are checkboxes too (19 Nov 2026); Approval for Delivery and Send for Repairs stay drop-downs. Employee No is pre-filled from the driver's last declaration.
 
 
 ### Power Apps review and sign-off (19 Nov 2026)
@@ -402,7 +453,7 @@ Offline completion estimates given to the user (22 Oct): run sheet online-only ~
 **Fleet Checklist.** The screen is now generated, not hand-edited:
 - [scripts/checklist_items.json](scripts/checklist_items.json) is the single source for item order, section, wording, optional instruction line (empty for now), photo rule, who answers it, weekly flag and truck-type rule.
 - `py -3 -I scripts/build_pretrip_screen.py screens` rebuilds [screens/scrPreTrip.txt](screens/scrPreTrip.txt). **Change the JSON and regenerate; don't edit scrPreTrip.txt by hand.**
-- The proposed wording for Pawan's approval is in [files/Fleet Checklist - item wording for approval.md](<files/Fleet Checklist - item wording for approval.md>). The screen shows each column's SharePoint display name, so approved wording is applied by renaming columns (`scripts/create_checklist_v2_columns.js`, rename mode), with no app change.
+- The proposed wording for Pawan's approval is in [files/official-docs/Fleet Checklist - item wording for approval.docx](<files/official-docs/Fleet Checklist - item wording for approval.docx>). The screen shows each column's SharePoint display name, so approved wording is applied by renaming columns (`scripts/create_checklist_v2_columns.js`, rename mode), with no app change.
 - Sections in order, following the driver around the truck (24 Nov 2026): Truck and driver + **In the cabin** (licence, odometer, controls, glass, cleanliness, and the Safety and General items kept in the cabin), **Expiry and weight stickers** (next service km, COF, blower, truck service, Net/Gross weight photo), **Walk-around 1: Electrical**, **Walk-around 2: Body and engine** (bumpers, fluids, leaks, chassis, PTO, freezer/dry box, load area), **Walk-around 2: Tyres and tools**, Accident Imagery, Truck Profiles, Other comments. Accessory Checks that repeated an earlier item replace it (the old column is hidden); the rest sit where the driver finds them, so there's no separate Accessory section.
 - Every item has a Yes and a No box, with nothing ticked at the start. Each item is worded as what the driver should see, 7 words at most (for example "No new dents or cracks"), so No always means a problem. The comment box (inside the item's card) opens on No (Accident damage also needs photos on No). Each No is saved as a row in the **GF Fleet Checklist Defects** list after the checklist is saved, not in a column. Submit waits until every item is answered, every comment is filled, Site and odometer are filled, and every required photo is taken.
 - New columns: `LicenceValid`, `CabGlassDriver`, `CabGlassPassenger`, `CabTilt`, `AccidentDamage` (`scripts/create_checklist_v2_columns.js`). The earlier `…Cmt` comment columns were dropped for the Defects list; if any were already created they are unused and can be deleted.
@@ -468,7 +519,7 @@ Offline completion estimates given to the user (22 Oct): run sheet online-only ~
 
 ### Open
 
-- Flows send from the owner's work email until IT grants **Full Access** on the shared mailbox (see 4.6).
+- Move the flows to **System.Application** and send from **GFIF-Fleet Checklist** (mailbox and permissions set up by IT 1 Dec 2026; steps in 4.6). Fleet Checklist Submission first; the run sheet email after its invoice photos are confirmed.
 - Manual screenshots; daily SharePoint views (stops, driving and waiting time); Trade Issue and MEX reporting emails; Phase 2 Driver Assessment.
 - Waiting on Krish (Ambient/Frozen items, final wording, COF label barcode), office (COF and service dates), Pawan (wording sign-off before the rename).
 - Co-owner / service account on every flow; merge the branch into `main`; pilot 1-2 trucks for a week.
@@ -485,7 +536,7 @@ Offline completion estimates given to the user (22 Oct): run sheet online-only ~
 | Identical question names across stops | Unusable in Power Automate's picker: suffix "(Sn)" |
 | Forms answers are text | `if(isFloat(x), float(x), null)`; add Number restrictions in Forms |
 | Phone: "Download couldn't finish… Offline profile not available" | App setting **Can be used offline** is on (Dataverse only). Turn it off, Save, Publish; on the phone close Power Apps, reopen with signal and refresh (30 Nov 2026) |
-| "Send an email from a shared mailbox" → Unauthorized | Needs Send As from IT |
+| "Send an email from a shared mailbox" → Unauthorized | The connection's account has no Send As. On GFIF-Fleet Checklist only System.Application has it: use its connection, not the owner's. New permissions can take up to an hour |
 | "Send an email from a shared mailbox" → "The specified object was not found in the store" | Also needs Full Access; or use Send an email (V2) with From (Send as) |
 | Mail connector "Send an email notification (V3)" → 401 for new tenants | Don't use it; use Outlook "Send an email (V2)" or Teams |
 | SharePoint internal names are fixed at creation | Short, no-space names; spaces become `_x0020_` |
@@ -517,4 +568,4 @@ Email preview   open email-templates/preview.html in a browser
 
 ## 8. Setting up the Nov 2026 release
 
-The step-by-step setup (SharePoint scripts, flow changes, the submission email flow changes, Studio, testing and what's still waiting on others) is in its own document: **[files/Setup guide - Nov 2026 release.md](<files/Setup guide - Nov 2026 release.md>)**.
+The step-by-step setup (SharePoint scripts, flow changes, the submission email flow changes, Studio, testing and what's still waiting on others) is in its own document: **[files/instructions/Setup guide - Nov 2026 release.md](<files/instructions/Setup guide - Nov 2026 release.md>)**.

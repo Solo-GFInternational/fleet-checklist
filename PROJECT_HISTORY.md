@@ -256,7 +256,7 @@ Work moved to a **Power Apps canvas app** over the SharePoint lists on the Fleet
 
 - **Run sheet in one screen** (not start/stop/end screens); unlimited stops (~70 per run is normal).
 - **Yes/No answers are checkboxes**, ticked = Yes, unticked = No. Manager sign-off fields stay drop-downs. `Classic/CheckBox` has no `AccessibleLabel` (paste error PA2108).
-- **Accessory Checks** (Krish Kumar, email 16 Nov): 3 dates + 15 Yes/No items + comments added to Fleet Checklist (internal names `Acc…`, see `files/Fleet Checklist - Accessory Checks columns.md`). Every item needs its own photo; Submit stays locked until the odometer photo and all 18 accessory photos are taken. Five items overlap existing checklist questions; still to confirm with Krish.
+- **Accessory Checks** (Krish Kumar, email 16 Nov): 3 dates + 15 Yes/No items + comments added to Fleet Checklist (internal names `Acc…`, see `files/instructions/Fleet Checklist - Accessory Checks columns.md`). Every item needs its own photo; Submit stays locked until the odometer photo and all 18 accessory photos are taken. Five items overlap existing checklist questions; still to confirm with Krish.
 - **Next Service Due (km)** (`NextServiceDue`, number) added under the odometer.
 - **Columns are created with scripts run in the browser console** on the site (`scripts/create_columns.js`, `create_accessory_columns.js`, `create_app_users.js`; dry run first). SharePoint adds new columns to the default view only; show them with *Show/hide columns*.
 - **Delegation fix:** stops were filtered on the `RunSheet` lookup, which SharePoint can't do server-side (only the first 500 rows would be searched). Added a number column **`RunSheetID`** to Run Sheet Details; the app writes and filters on it. Older stops without it don't show.
@@ -288,7 +288,7 @@ Work moved to a **Power Apps canvas app** over the SharePoint lists on the Fleet
 
 - **Checklist:**
   - Reordered (first Licence and Odometer, Cabin, Electrical, Tyres, Leaks; then on 24 Nov by the user to follow the driver around the truck): In the cabin (licence, odometer and the Safety and General items), expiry and weight stickers, walk-around 1 for electrical, walk-around 2 for body, engine and tyres. Accessory Checks that repeated a main item replaced it; Money bag removed.
-  - Reworded so each item states what the driver should see, in 7 words at most, e.g. "Battery water at top mark". There's no instruction line, by the user's decision after a first, longer draft. The wording goes to Pawan for approval (`files/Fleet Checklist - item wording for approval.md`).
+  - Reworded so each item states what the driver should see, in 7 words at most, e.g. "Battery water at top mark". There's no instruction line, by the user's decision after a first, longer draft. The wording goes to Pawan for approval (`files/official-docs/Fleet Checklist - item wording for approval.md`).
   - Every item is now an explicit **Yes / No** with a comment on No. This replaces the 19 Nov rule where ticked = Yes and unticked = No.
   - Comments on No moved from one `<field>Cmt` column per item to a child list, **GF Fleet Checklist Defects** (one row per No, with the comment), by the user's decision: 60-odd mostly empty columns on Fleet Checklist, and the list doubles as a defect register.
   - Added: licence, glass checks for the driver's and passenger's side windows (the existing windscreens item stays), net/gross weight photo, accident imagery, and truck profile photos (Front, Rear, Left, Right).

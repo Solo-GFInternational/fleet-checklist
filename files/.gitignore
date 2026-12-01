@@ -17,3 +17,7 @@ photo-recovery/
 
 # Checklist spreadsheets exported from the MEX email (real checklist data)
 Fleet Checklist *.csv
+
+# Kept on the project owner's PC only (1 Dec 2026)
+miscellaneous/
+sample-data/

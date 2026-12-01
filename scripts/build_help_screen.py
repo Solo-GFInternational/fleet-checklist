@@ -1,7 +1,7 @@
 """Builds screens/scrHelp.txt (the in-app user manual) and the screenshot list from
 scripts/manual_content.json.
 
-Usage:  py -3 -I scripts/build_help_screen.py screens files
+Usage:  py -3 -I scripts/build_help_screen.py screens files/instructions
 
 manual_content.json is the single source for the manual: the topics (chapters), which roles see
 each topic and in what order, the wording, and the screenshots. Edit the JSON, run this script,
@@ -16,12 +16,12 @@ What it builds:
   - Block kinds in a topic: "h" sub-heading, "p" text, "step" numbered step, "tip" (teal box),
     "warn" (yellow box), "shot" (phone screenshot + caption).
   - Screenshots: shot S07 is the media image 'help_s07'. It is only referenced when
-    files/manual-screenshots/app/help_s07.jpg exists (made by scripts/prepare_manual_screenshots.ps1
-    from the phone screenshot files/manual-screenshots/S07.png), so the screen pastes without errors
+    files/instructions/manual-screenshots/app/help_s07.jpg exists (made by scripts/prepare_manual_screenshots.ps1
+    from the phone screenshot files/instructions/manual-screenshots/S07.png), so the screen pastes without errors
     before every screenshot is taken. A missing one shows a "Screenshot coming soon" box.
     After adding screenshots: run the .ps1, run this script, upload the new help_sNN.jpg files to
     the app's Media, paste the screen.
-  - files/Manual - screenshot list.md: every shot with the account to use, how to get there, what
+  - files/instructions/Manual - screenshot list.md: every shot with the account to use, how to get there, what
     must be on screen, the topics that use it and whether it is done.
 
 Stdlib only.
@@ -285,12 +285,12 @@ def shot_list(data, used, have_img):
            '2. Sign in with an account that has the role in the "Account" column. Get the screen into '
            'the state described, then take a screenshot (iPhone: side button + volume up; '
            'Android: power + volume down).',
-           '3. Copy each screenshot to `files/manual-screenshots/` named exactly as the ID, '
+           '3. Copy each screenshot to `files/instructions/manual-screenshots/` named exactly as the ID, '
            'e.g. `S07.png` (or `.jpg`).',
            '4. Run `powershell -ExecutionPolicy Bypass -File scripts/prepare_manual_screenshots.ps1`. '
-           'It makes small copies `files/manual-screenshots/app/help_s07.jpg` (about 450 px wide, '
+           'It makes small copies `files/instructions/manual-screenshots/app/help_s07.jpg` (about 450 px wide, '
            'so the app stays small).',
-           '5. Run `py -3 -I scripts/build_help_screen.py screens files`.',
+           '5. Run `py -3 -I scripts/build_help_screen.py screens files/instructions`.',
            '6. In Power Apps Studio: **Media → Upload** the new `help_sNN.jpg` files (the media name must '
            'stay `help_s07` etc.), then paste the new `screens/scrHelp.txt` and Publish.',
            '',

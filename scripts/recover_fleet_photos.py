@@ -5,10 +5,10 @@ Power Automate only lets the person who started a run resubmit it).
 Each failed run still holds the photo in its trigger outputs. For each failed run:
   1. Open the run -> click the trigger "When Power Apps calls a flow (V2)" -> Show raw outputs
      (if it offers a download link instead, download it).
-  2. Copy everything and save it as a text file in files/photo-recovery/ (any name, e.g. run1.json).
+  2. Copy everything and save it as a text file in files/miscellaneous/photo-recovery/ (any name, e.g. run1.json).
      One file per run.
 Then, from the repo folder:
-    py -3 -I scripts/recover_fleet_photos.py files/photo-recovery
+    py -3 -I scripts/recover_fleet_photos.py files/miscellaneous/photo-recovery
 It writes, in that folder:
   - one image per run, named like FU806_Odometer_ck123_01.jpg (truck, photo type, checklist ID)
   - set_photo_properties.js: a browser-console script that tags the uploaded images in Fleet Photos
@@ -17,7 +17,7 @@ It writes, in that folder:
 Upload the images to the Fleet Photos library (drag them onto its page), then run the .js in the
 browser console on the Fleet Operations site (DRY_RUN first).
 
-files/photo-recovery/ is git-ignored: the photos can include a driver's licence.
+files/miscellaneous/photo-recovery/ is git-ignored: the photos can include a driver's licence.
 """
 import base64
 import json

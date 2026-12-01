@@ -33,11 +33,11 @@ The paper forms come from SOP **DC/16.0 Driver Responsibilities & Customer Servi
 | --- | --- |
 | [screens/](screens/) | One file per Power Apps screen (`scr<Name>.txt`), pasted into Power Apps Studio |
 | [scripts/](scripts/) | Scripts that build or set up parts of the system |
-| [files/](files/) | Source and reference documents: the SOP, paper forms, Forms import files, list templates, test-data generator |
+| [files/](files/) | Source and reference documents in subfolders: `official-docs/` (SOP, paper forms, approved wording), `workflows/` (flow packages, review template), `sample-data/`, `instructions/` (project guide, setup guide), `miscellaneous/` |
 | [email-templates/](email-templates/) | HTML email bodies for the flows (`preview.html` shows them all) |
 | [CLAUDE.md](CLAUDE.md) | Project conventions: naming, layout, brand palette, roles, offline rules |
 | [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) | Detailed technical handover |
-| [files/Setup guide - Nov 2026 release.md](<files/Setup guide - Nov 2026 release.md>) | **Step-by-step setup for the latest release** |
+| [files/instructions/Setup guide - Nov 2026 release.md](<files/instructions/Setup guide - Nov 2026 release.md>) | **Step-by-step setup for the latest release** |
 | [PROJECT_HISTORY.md](PROJECT_HISTORY.md) | Day-by-day decision log |
 
 ### Screens
@@ -138,8 +138,8 @@ Hiding buttons in the app is not security. **SharePoint list permissions are the
 
 - A **Microsoft 365 account** for every user, and the app shared with them by name (not "Everyone").
 - The **Power Apps mobile app** for offline run sheets. It needs one online launch first.
-- Flows need a **co-owner**, ideally a service account, so they survive staff changes.
-- Email from the shared mailbox: Send As approved 25 Nov 2026. **Send an email from a shared mailbox (V2)** needs **Full Access** as well as Send As (with Send As only it fails: "The specified object was not found in the store", 27 Nov 2026). With Send As only, use **Send an email (V2)** with **From (Send as)** = the shared mailbox. Until then the flows send from the owner's work email.
+- Flows have team co-owners and are moving to the service account **System.Application**, so they survive staff changes (PROJECT_HANDOVER 4.6).
+- Email comes from the shared mailbox **GFIF-Fleet Checklist** (created by IT 1 Dec 2026). System.Application has Full Access + Send As on it; the project owner has Full Access only. So each flow's email step must use a System.Application Outlook connection (**Send an email (V2)** with **From (Send as)** = GFIF-Fleet Checklist). Until a flow is moved, it sends from the owner's work email.
 
 ---
 
@@ -150,7 +150,7 @@ Hiding buttons in the app is not security. **SharePoint list permissions are the
 | **Solomone Tuilagivou** | Project owner and developer: app, lists, flows, scripts. App Admin |
 | **Krish Kumar** | Business stakeholder for fleet operations: requirements (accessory checks, reporting emails) and confirmation of reviewer roles |
 | Reviewers (five recipients of the 16 Nov 2026 meeting notes) | Initial Reviewer users, roles to be confirmed with Krish |
-| IT | Microsoft 365 licences, shared-mailbox Send As (approved 25 Nov 2026) and Full Access (requested), service account |
+| IT | Microsoft 365 licences, the GFIF-Fleet Checklist shared mailbox and its permissions (1 Dec 2026), the System.Application service account |
 
 ---
 
@@ -171,16 +171,17 @@ Hiding buttons in the app is not security. **SharePoint list permissions are the
 | 23 Nov | App-managed user access; drivers add-only. Meeting with Pawan's team: checklist reordered with Yes/No and comments, new photo items, Trucks list, weekly reviewer checks, run sheet invoice photos and HH : MM times, Daily review stars |
 | 24 Nov | Checklist wording review (Krish Kumar's 4 removals, 15 rewordings); screens use internal column names. Run Sheet submission email attaches the invoice photos (no invoice PDF: no converter works in this tenant). **GF Fleet Trucks** filled from the office's truck spreadsheet (new Make column); only registered trucks accepted, "Vehicle not found" popup, form buttons only after a valid truck, QR code document for testing |
 | 25 Nov | Shared-mailbox Power Automate permission approved by IT. Meeting: driver's licence photo on the checklist, Temp on plug in moved under End mileage, daily SharePoint views (stops, driving time, waiting time) requested. Approximate rest time shown on the reviewer's daily score panel |
-| 26 Nov | Licence photo (required) and plug-in temp move done; Balance invoice removed from the run sheet; Home truck card no longer cuts off text on small phones. **In-app manual** (`scrHelp`, question-mark icon on Home) with one guide per role, generated from `scripts/manual_content.json`; screenshots to be taken from `files/Manual - screenshot list.md` |
+| 26 Nov | Licence photo (required) and plug-in temp move done; Balance invoice removed from the run sheet; Home truck card no longer cuts off text on small phones. **In-app manual** (`scrHelp`, question-mark icon on Home) with one guide per role, generated from `scripts/manual_content.json`; screenshots to be taken from `files/instructions/Manual - screenshot list.md` |
+| 1 Dec | IT created the shared mailbox **GFIF-Fleet Checklist** (System.Application: Full Access + Send As; project owner: Full Access). Flows to move to System.Application one at a time |
 
 ### Next steps
 
 1. **Paste and publish** scrHome, scrPreTrip, scrPhotos, scrRunSheet, scrReview (27 Nov fixes: comment box, camera speed, tabs on small phones) and scrHelp if not yet pasted. Test on a phone with one of the pilot users: QR scan, a No with a comment, run sheet in airplane mode then upload.
 2. **Fleet Checklist columns must not be "required" in SharePoint** (a reviewer-only item blocked every submit, 27 Nov). Check List settings > Columns, or run `scripts/create_checklist_v2_columns.js` with `MODE = 'optional'`.
-3. **Shared mailbox:** the flows send from the owner's work email for now. Waiting on IT for **Full Access**; then switch to **Send an email from a shared mailbox (V2)** (or now: **Send an email (V2)** with **From (Send as)**, which needs Send As only). Update `scripts/build_submission_email_flow.py` to match, and take the hard-coded failure address out of the tracked file.
-4. **Take the manual screenshots** (36, listed in `files/Manual - screenshot list.md`), run `scripts/prepare_manual_screenshots.ps1` and `scripts/build_help_screen.py`, upload the images to Media.
+3. **Shared mailbox:** IT created **GFIF-Fleet Checklist** (1 Dec 2026). Move each flow to System.Application and send with **Send an email (V2)**, **From (Send as)** = GFIF-Fleet Checklist (PROJECT_HANDOVER 4.6): Fleet Checklist Submission first, then the run sheet email once its invoice photos open. Update `scripts/build_submission_email_flow.py` to match, and take the hard-coded failure address out of the tracked file.
+4. **Take the manual screenshots** (36, listed in `files/instructions/Manual - screenshot list.md`), run `scripts/prepare_manual_screenshots.ps1` and `scripts/build_help_screen.py`, upload the images to Media.
 5. **Daily counts:** stops per day = Run Sheets view grouped by RunDate with Sum of **No of stops**. Driving time per day (departure to stop 1, each stop's time left to the next arrival, last stop to back at CD) is **parked** (27 Nov 2026). A SharePoint view can only total a stored number, so it needs one Run Sheets column (Driving time (min)) written by the app on Submit; alternatives without a column are showing it in the app or Excel. Waiting time: definition still to decide.
-6. Fix the flagged COF dates in GF Fleet Trucks (load with `scripts/create_trucks_list.js`, pasting `files/Fleet Trucks.csv` into `CSV_TEXT`). Reviewers fill in blower and truck service dates.
+6. Fix the flagged COF dates in GF Fleet Trucks (load with `scripts/create_trucks_list.js`, pasting `files/sample-data/Fleet Trucks.csv` into `CSV_TEXT`). Reviewers fill in blower and truck service dates.
 7. Get from Krish: which items apply to Ambient vs Frozen trucks, the final wording session (then run the column script with `MODE = 'rename'`), and whether the COF label has a barcode.
 8. Add a co-owner / service account to every flow; merge `meeting-changes-2026-11` into `main` once testing passes.
 9. Outstanding reporting emails: Trade Issue, Fleet Checklist export to Excel/MEX. Phase 2: monthly Driver Assessment with an Assessor role.

@@ -3,11 +3,11 @@
 # Usage (from the project folder):
 #   powershell -ExecutionPolicy Bypass -File scripts/prepare_manual_screenshots.ps1 [folder]
 #
-# Reads files/manual-screenshots/S01.png, S02.jpg ... (named by the shot ID in
-# "files/Manual - screenshot list.md") and writes files/manual-screenshots/app/help_s01.jpg ...
+# Reads files/instructions/manual-screenshots/S01.png, S02.jpg ... (named by the shot ID in
+# "files/instructions/Manual - screenshot list.md") and writes files/instructions/manual-screenshots/app/help_s01.jpg ...
 # at 450 px wide, JPEG quality 75 (about 40-80 KB each), so the app stays small.
-# Then run: py -3 -I scripts/build_help_screen.py screens files
-param([string]$Folder = "files/manual-screenshots")
+# Then run: py -3 -I scripts/build_help_screen.py screens files/instructions
+param([string]$Folder = "files/instructions/manual-screenshots")
 
 Add-Type -AssemblyName System.Drawing
 $out = Join-Path $Folder "app"
@@ -38,4 +38,4 @@ Get-ChildItem -Path $Folder -File | Where-Object { $_.Name -match '^(S\d+)\.(png
         $src.Dispose()
     }
 }
-Write-Output "$n screenshot(s) prepared. Now run: py -3 -I scripts/build_help_screen.py screens files"
+Write-Output "$n screenshot(s) prepared. Now run: py -3 -I scripts/build_help_screen.py screens files/instructions"

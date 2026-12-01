@@ -22,11 +22,11 @@ connector can't follow). The rest are premium or third-party connectors.
 Usage (from the repo folder):
     py -3 -I scripts/build_submission_email_flow.py <output folder> <exported package .zip>
 e.g.
-    py -3 -I scripts/build_submission_email_flow.py files "files/Solo_20261123212614.zip"
+    py -3 -I scripts/build_submission_email_flow.py files/workflows "files/workflows/<run sheet email export>.zip"
 
 Then in Power Automate: My flows -> Import -> Import Package (Legacy) -> upload the new .zip ->
 for the flow choose "Create as new", for each connection (SharePoint, Office 365 Outlook) pick yours
--> Import. Turn the new flow on and the old one off. Details: files/Setup guide - Nov 2026 release.md.
+-> Import. Turn the new flow on and the old one off. Details: files/instructions/Setup guide - Nov 2026 release.md.
 
 The exported package and the new one contain your site address, list IDs and email address:
 keep both out of git (files/.gitignore ignores *.zip).
@@ -55,8 +55,8 @@ PHOTOS_URL_NAME = 'Fleet Photos'
 FAILURE_EMAIL = 'Solomone.Tuilagivou@gfinternational.com.au'
 
 # 5. Timing and size (defaults are fine).
-WAIT_MINUTES = 2        # minutes between checks for stops and photos
-MAX_CHECKS = 30         # give up waiting after this many checks (30 x 2 min = about an hour)
+WAIT_MINUTES = 1        # minutes between checks for stops and photos
+MAX_CHECKS = 15         # give up waiting after this many checks (30 x 2 min = about an hour)
 ATTACH_LIMIT_MB = 19    # attach photos until they add up to this; the rest are reached by the link
 # =====================================================================================
 
