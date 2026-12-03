@@ -74,6 +74,8 @@ Screens:
                         - lblReviewTitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(0, 112, 112, 1)
                               Font: =Font.'Segoe UI'
@@ -85,6 +87,8 @@ Screens:
                         - lblReviewSubtitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(96, 108, 118, 1)
                               Font: =Font.'Segoe UI'
@@ -416,16 +420,19 @@ Screens:
                                 Set(varTruckInfo, Blank());
                                 Navigate(scrPreTrip, ScreenTransition.None, {ctxPage: 1, ctxSec: "cabin"})
                               TemplatePadding: =0
-                              TemplateSize: =120
+                              TemplateSize: =140
                               Visible: =ctxTab = "Checks"
                             Children:
                               - lblRevChecksTitle:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
+                                    AutoHeight: =true
                                     Color: =RGBA(31, 41, 51, 1)
                                     Font: =Font.'Segoe UI'
                                     FontWeight: =FontWeight.Semibold
-                                    Height: =44
+                                    Height: =22
                                     OnSelect: =Select(Parent)
                                     PaddingLeft: =0
                                     Size: =15
@@ -434,13 +441,16 @@ Screens:
                                     Text: =Coalesce(ThisItem.field_1, "No truck") & "  ·  " & ThisItem.field_2
                                     Width: =Parent.TemplateWidth - 76
                                     X: =16
-                                    Y: =12
+                                    Y: =(Parent.TemplateHeight - Self.Height - 4 - lblRevChecksDetail.Height) / 2
                               - lblRevChecksDetail:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
+                                    AutoHeight: =true
                                     Color: =If(IsBlank(ThisItem.field_52.Value), RGBA(0, 112, 112, 1), RGBA(96, 108, 118, 1))
                                     Font: =Font.'Segoe UI'
-                                    Height: =52
+                                    Height: =18
                                     OnSelect: =Select(Parent)
                                     PaddingLeft: =0
                                     Size: =12
@@ -449,7 +459,7 @@ Screens:
                                     Text: =Text(ThisItem.Created, "dd mmm yyyy, hh:mm") & "  ·  " & Coalesce(ThisItem.field_52.Value, "Waiting for sign-off")
                                     Width: =Parent.TemplateWidth - 76
                                     X: =16
-                                    Y: =58
+                                    Y: =lblRevChecksTitle.Y + lblRevChecksTitle.Height + 4
                               - icoRevChecksOpen:
                                   Control: Classic/Icon@2.5.0
                                   Properties:
@@ -490,16 +500,19 @@ Screens:
                                 =UpdateContext({ctxRun: ThisItem});
                                 ClearCollect(colReviewStops, Sort(Sort(Filter('Run Sheet Details', RunSheetID = ThisItem.ID), ID), StopOrder))
                               TemplatePadding: =0
-                              TemplateSize: =120
+                              TemplateSize: =140
                               Visible: =ctxTab = "Runs"
                             Children:
                               - lblRevRunsTitle:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
+                                    AutoHeight: =true
                                     Color: =RGBA(31, 41, 51, 1)
                                     Font: =Font.'Segoe UI'
                                     FontWeight: =FontWeight.Semibold
-                                    Height: =44
+                                    Height: =22
                                     OnSelect: =Select(Parent)
                                     PaddingLeft: =0
                                     Size: =15
@@ -508,13 +521,16 @@ Screens:
                                     Text: =Coalesce(ThisItem.Title, "No truck") & "  ·  " & Coalesce(ThisItem.DriverName, ThisItem.Driver)
                                     Width: =Parent.TemplateWidth - 76
                                     X: =16
-                                    Y: =12
+                                    Y: =(Parent.TemplateHeight - Self.Height - 4 - lblRevRunsDetail.Height) / 2
                               - lblRevRunsDetail:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
+                                    AutoHeight: =true
                                     Color: =If(ThisItem.Status.Value = "Open", RGBA(0, 112, 112, 1), RGBA(96, 108, 118, 1))
                                     Font: =Font.'Segoe UI'
-                                    Height: =52
+                                    Height: =18
                                     OnSelect: =Select(Parent)
                                     PaddingLeft: =0
                                     Size: =12
@@ -523,7 +539,7 @@ Screens:
                                     Text: =Text(ThisItem.RunDate, "dd mmm yyyy") & "  ·  " & ThisItem.Area & "  ·  " & Switch(ThisItem.Status.Value, "Open", "Waiting for Team Leader", "Closed", "Verified by " & ThisItem.TeamLeader, "In Progress", "Driver still out", ThisItem.Status.Value)
                                     Width: =Parent.TemplateWidth - 76
                                     X: =16
-                                    Y: =58
+                                    Y: =lblRevRunsTitle.Y + lblRevRunsTitle.Height + 4
                               - icoRevRunsOpen:
                                   Control: Classic/Icon@2.5.0
                                   Properties:
@@ -562,16 +578,19 @@ Screens:
                               OnSelect: |-
                                 =UpdateContext({ctxDecl: ThisItem})
                               TemplatePadding: =0
-                              TemplateSize: =120
+                              TemplateSize: =140
                               Visible: =ctxTab = "Decls"
                             Children:
                               - lblRevDeclsTitle:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
+                                    AutoHeight: =true
                                     Color: =RGBA(31, 41, 51, 1)
                                     Font: =Font.'Segoe UI'
                                     FontWeight: =FontWeight.Semibold
-                                    Height: =44
+                                    Height: =22
                                     OnSelect: =Select(Parent)
                                     PaddingLeft: =0
                                     Size: =15
@@ -580,13 +599,16 @@ Screens:
                                     Text: =ThisItem.Title & "  ·  " & ThisItem.field_2
                                     Width: =Parent.TemplateWidth - 76
                                     X: =16
-                                    Y: =12
+                                    Y: =(Parent.TemplateHeight - Self.Height - 4 - lblRevDeclsDetail.Height) / 2
                               - lblRevDeclsDetail:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
+                                    AutoHeight: =true
                                     Color: =If(CountIf([ThisItem.field_3, ThisItem.field_4, ThisItem.field_5, ThisItem.field_6, ThisItem.field_7, ThisItem.field_8, ThisItem.field_9, ThisItem.field_10, ThisItem.field_11, ThisItem.field_12, ThisItem.field_13, ThisItem.field_14, ThisItem.field_15, ThisItem.field_16], Value = "No") > 0, RGBA(196, 49, 75, 1), RGBA(96, 108, 118, 1))
                                     Font: =Font.'Segoe UI'
-                                    Height: =52
+                                    Height: =18
                                     OnSelect: =Select(Parent)
                                     PaddingLeft: =0
                                     Size: =12
@@ -596,7 +618,7 @@ Screens:
                                       =With({n: CountIf([ThisItem.field_3, ThisItem.field_4, ThisItem.field_5, ThisItem.field_6, ThisItem.field_7, ThisItem.field_8, ThisItem.field_9, ThisItem.field_10, ThisItem.field_11, ThisItem.field_12, ThisItem.field_13, ThisItem.field_14, ThisItem.field_15, ThisItem.field_16], Value = "No")}, Text(ThisItem.field_0, "dd mmm yyyy, hh:mm") & "  ·  " & If(n > 0, n & " answered No", "All Yes") & "  ·  " & If(IsBlank(ThisItem.field_19), "Waiting for Supervisor", "Signed off by " & ThisItem.field_19))
                                     Width: =Parent.TemplateWidth - 76
                                     X: =16
-                                    Y: =58
+                                    Y: =lblRevDeclsTitle.Y + lblRevDeclsTitle.Height + 4
                               - icoRevDeclsOpen:
                                   Control: Classic/Icon@2.5.0
                                   Properties:
@@ -743,15 +765,18 @@ Screens:
                                                         IsBlank(prev), "No earlier run sheet with a return time was found for this driver (the latest 500 run sheets were checked).",
                                                         "From the return to CD at " & Text(prev.Ret, "hh:mm ddd dd mmm") & " to the actual departure at " & Text(cur.Dep, "hh:mm ddd dd mmm") & ".")})))))
                               TemplatePadding: =0
-                              TemplateSize: =120
+                              TemplateSize: =140
                             Children:
                               - lblDailyDriverTitle:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
+                                    AutoHeight: =true
                                     Color: =RGBA(31, 41, 51, 1)
                                     Font: =Font.'Segoe UI'
                                     FontWeight: =FontWeight.Semibold
-                                    Height: =44
+                                    Height: =22
                                     OnSelect: =Select(Parent)
                                     PaddingLeft: =0
                                     Size: =15
@@ -760,13 +785,16 @@ Screens:
                                     Text: =ThisItem.Name
                                     Width: =Parent.TemplateWidth - 76
                                     X: =16
-                                    Y: =12
+                                    Y: =(Parent.TemplateHeight - Self.Height - 4 - lblDailyDriverDetail.Height) / 2
                               - lblDailyDriverDetail:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
+                                    AutoHeight: =true
                                     Color: =If(IsBlank(ThisItem.Review), RGBA(0, 112, 112, 1), RGBA(96, 108, 118, 1))
                                     Font: =Font.'Segoe UI'
-                                    Height: =52
+                                    Height: =18
                                     OnSelect: =Select(Parent)
                                     PaddingLeft: =0
                                     Size: =12
@@ -775,7 +803,7 @@ Screens:
                                     Text: =ThisItem.Kinds & "  ·  " & If(IsBlank(ThisItem.Review), "Not scored yet", Left("★★★★★", ThisItem.Review.Stars) & Left("☆☆☆☆☆", 5 - ThisItem.Review.Stars) & " by " & ThisItem.Review.ReviewerName)
                                     Width: =Parent.TemplateWidth - 76
                                     X: =16
-                                    Y: =58
+                                    Y: =lblDailyDriverTitle.Y + lblDailyDriverTitle.Height + 4
                               - icoDailyDriverOpen:
                                   Control: Classic/Icon@2.5.0
                                   Properties:
@@ -843,6 +871,8 @@ Screens:
                               - lblDailyRestHeading:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
                                     BorderStyle: =BorderStyle.None
                                     Color: =RGBA(0, 112, 112, 1)
                                     Font: =Font.'Segoe UI'
@@ -954,6 +984,8 @@ Screens:
                               - lblDailyScoreHeading:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
                                     BorderStyle: =BorderStyle.None
                                     Color: =RGBA(0, 112, 112, 1)
                                     Font: =Font.'Segoe UI'
@@ -1062,6 +1094,8 @@ Screens:
                               - lblDailyScoreText:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
                                     BorderStyle: =BorderStyle.None
                                     Color: =If(ctxStars >= 1, RGBA(0, 112, 112, 1), RGBA(96, 108, 118, 1))
                                     Font: =Font.'Segoe UI'
@@ -1073,6 +1107,7 @@ Screens:
                               - lblDailyCommentHeading:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
                                     BorderStyle: =BorderStyle.None
                                     Color: =RGBA(31, 41, 51, 1)
                                     Font: =Font.'Segoe UI'
@@ -1204,21 +1239,24 @@ Screens:
                               BorderColor: =RGBA(0, 0, 0, 0)
                               Fill: =RGBA(255, 255, 255, 1)
                               FillPortions: =0
-                              Height: =CountRows(colReviewStops) * 120
+                              Height: =CountRows(colReviewStops) * 140
                               Items: =colReviewStops
                               OnSelect: =
                               ShowScrollbar: =false
                               TemplatePadding: =0
-                              TemplateSize: =120
+                              TemplateSize: =140
                               Visible: =true
                             Children:
                               - lblRevStopsTitle:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
+                                    AutoHeight: =true
                                     Color: =RGBA(31, 41, 51, 1)
                                     Font: =Font.'Segoe UI'
                                     FontWeight: =FontWeight.Semibold
-                                    Height: =44
+                                    Height: =22
                                     OnSelect: =Select(Parent)
                                     PaddingLeft: =0
                                     Size: =15
@@ -1227,13 +1265,16 @@ Screens:
                                     Text: ="Stop " & Coalesce(Text(ThisItem.StopOrder), "–") & "  ·  " & ThisItem.Title
                                     Width: =Parent.TemplateWidth - 76
                                     X: =16
-                                    Y: =12
+                                    Y: =(Parent.TemplateHeight - Self.Height - 4 - lblRevStopsDetail.Height) / 2
                               - lblRevStopsDetail:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
+                                    AutoHeight: =true
                                     Color: =If(ThisItem.TruckTemp > -15 || ThisItem.Duration > 15, RGBA(196, 49, 75, 1), RGBA(96, 108, 118, 1))
                                     Font: =Font.'Segoe UI'
-                                    Height: =52
+                                    Height: =18
                                     OnSelect: =Select(Parent)
                                     PaddingLeft: =0
                                     Size: =12
@@ -1242,7 +1283,7 @@ Screens:
                                     Text: ="Out " & Coalesce(ThisItem.TimeOut, "–") & "  ·  In " & Coalesce(ThisItem.ArriveTime, "–") & "  ·  " & Coalesce(Text(ThisItem.NoofCtns), "0") & " ctns  ·  " & ThisItem.TruckTemp & " °C" & If(IsBlank(ThisItem.Duration), "", "  ·  " & ThisItem.Duration & " min") & If(IsBlank(ThisItem.HSEQComments), "", "  ·  " & ThisItem.HSEQComments)
                                     Width: =Parent.TemplateWidth - 76
                                     X: =16
-                                    Y: =58
+                                    Y: =lblRevStopsTitle.Y + lblRevStopsTitle.Height + 4
                               - icoRevStopsOpen:
                                   Control: Classic/Icon@2.5.0
                                   Properties:
@@ -1355,7 +1396,7 @@ Screens:
                               BorderColor: =RGBA(0, 0, 0, 0)
                               Fill: =RGBA(255, 255, 255, 1)
                               FillPortions: =0
-                              Height: =14 * 56
+                              Height: =14 * 76
                               Items: |-
                                 =Table(
                                     {n: 1, t: "Holds the appropriate and valid driver's licence", a: ctxDecl.field_3},
@@ -1374,7 +1415,7 @@ Screens:
                                     {n: 14, t: "Subject to disciplinary process for a false declaration", a: ctxDecl.field_16})
                               ShowScrollbar: =false
                               TemplatePadding: =0
-                              TemplateSize: =56
+                              TemplateSize: =76
                             Children:
                               - lblRevAnswerText:
                                   Control: Label@2.5.1
@@ -1402,7 +1443,7 @@ Screens:
                                     Text: =Coalesce(ThisItem.a, "–")
                                     Width: =60
                                     X: =Parent.TemplateWidth - 76
-                                    Y: =14
+                                    Y: =(Parent.TemplateHeight - Self.Height) / 2
                               - recRevAnswerSeparator:
                                   Control: Rectangle@2.3.0
                                   Properties:
@@ -1436,6 +1477,8 @@ Screens:
                               - lblRevDeclCommentsHeading:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
                                     BorderStyle: =BorderStyle.None
                                     Color: =RGBA(0, 112, 112, 1)
                                     Font: =Font.'Segoe UI'
@@ -1561,10 +1604,10 @@ Screens:
                                   DateVerified: Now(),
                                   Status: {Value: "Closed"}
                               }),
-                              Notify("Not verified: " & FirstError.Message, NotificationType.Error, 0);
+                              Set(varToast, {Kind: "Error", Msg: "Couldn't verify the run sheet for " & ctxRun.Title & ". Check your signal and try again.", Detail: FirstError.Message, Id: Text(Now(), "hhmmssfff")});
                               Blank())});
                           If(!IsBlank(ctxRunSaved),
-                              Notify("Run sheet verified", NotificationType.Success);
+                              Set(varToast, {Kind: "Success", Msg: "Run sheet verified", Detail: "", Id: Text(Now(), "hhmmssfff")});
                               UpdateContext({ctxRun: Blank()}))
                         PressedBorderColor: =RGBA(0, 0, 0, 0)
                         PressedColor: =RGBA(255, 255, 255, 1)
@@ -1601,10 +1644,10 @@ Screens:
                                   field_19: User().FullName,
                                   field_20: Now()
                               }),
-                              Notify("Not signed off: " & FirstError.Message, NotificationType.Error, 0);
+                              Set(varToast, {Kind: "Error", Msg: "Couldn't sign off the declaration. Check your signal and try again.", Detail: FirstError.Message, Id: Text(Now(), "hhmmssfff")});
                               Blank())});
                           If(!IsBlank(ctxDeclSaved),
-                              Notify("Declaration signed off", NotificationType.Success);
+                              Set(varToast, {Kind: "Success", Msg: "Declaration signed off", Detail: "", Id: Text(Now(), "hhmmssfff")});
                               UpdateContext({ctxDecl: Blank()}))
                         PressedBorderColor: =RGBA(0, 0, 0, 0)
                         PressedColor: =RGBA(255, 255, 255, 1)
@@ -1650,10 +1693,10 @@ Screens:
                                           ReviewerName: User().FullName,
                                           ActiveYN: true
                                       }),
-                                      Notify("Score not saved: " & FirstError.Message, NotificationType.Error, 0);
+                                      Set(varToast, {Kind: "Error", Msg: "Couldn't save the score for " & ctxDaily.Name & ". Check your signal and try again.", Detail: FirstError.Message, Id: Text(Now(), "hhmmssfff")});
                                       Blank())})));
                           If(!IsBlank(ctxDailySaved),
-                              Notify("Score saved for " & ctxDaily.Name, NotificationType.Success);
+                              Set(varToast, {Kind: "Success", Msg: "Score saved for " & ctxDaily.Name, Detail: "", Id: Text(Now(), "hhmmssfff")});
                               UpdateContext({ctxDaily: Blank(), ctxStars: 0}))
                         PressedBorderColor: =RGBA(0, 0, 0, 0)
                         PressedColor: =RGBA(255, 255, 255, 1)
@@ -1682,3 +1725,100 @@ Screens:
             Text: ="Only reviewers can open Review and sign-off." & Char(10) & Char(10) & "Tap anywhere to go back."
             Visible: =!(varRole in ["Reviewer", "Admin"])
             Width: =Parent.Width
+      - conReviewToast:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            BorderColor: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(8, 144, 144, 1))
+            BorderThickness: =2
+            DropShadow: =DropShadow.Bold
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =Max(64, conReviewToastText.Height + 20)
+            LayoutAlignItems: =LayoutAlignItems.Center
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutGap: =10
+            PaddingBottom: =8
+            PaddingLeft: =14
+            PaddingRight: =4
+            PaddingTop: =8
+            RadiusBottomLeft: =14
+            RadiusBottomRight: =14
+            RadiusTopLeft: =14
+            RadiusTopRight: =14
+            Visible: =!IsBlank(varToast)
+            Width: =Min(Parent.Width - 32, 420)
+            X: =(Parent.Width - Self.Width) / 2
+            Y: =96
+          Children:
+            - icoReviewToastKind:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  Color: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(46, 160, 67, 1))
+                  Height: =32
+                  Icon: =If(varToast.Kind = "Error", Icon.Error, Icon.CheckBadge)
+                  Width: =32
+            - conReviewToastText:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =1
+                  Height: =lblReviewToastMsg.Height + If(lblReviewToastDetail.Visible, lblReviewToastDetail.Height, 0)
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutGap: =0
+                  LayoutMinHeight: =16
+                  LayoutMinWidth: =0
+                Children:
+                  - lblReviewToastMsg:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(31, 41, 51, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =28
+                        PaddingBottom: =2
+                        PaddingLeft: =0
+                        PaddingTop: =2
+                        Size: =14
+                        Text: =varToast.Msg
+                        Wrap: =true
+                  - lblReviewToastDetail:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(96, 108, 118, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =20
+                        PaddingBottom: =2
+                        PaddingLeft: =0
+                        PaddingTop: =0
+                        Size: =11
+                        Text: |-
+                          ="Details: " & varToast.Detail
+                        Visible: =!IsBlank(varToast.Detail)
+                        Wrap: =true
+            - icoReviewToastClose:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  AccessibleLabel: ="Close"
+                  Color: =RGBA(96, 108, 118, 1)
+                  Height: =48
+                  Icon: =Icon.Cancel
+                  OnSelect: =Set(varToast, Blank())
+                  PaddingBottom: =14
+                  PaddingLeft: =14
+                  PaddingRight: =14
+                  PaddingTop: =14
+                  Tooltip: ="Close"
+                  Width: =48
+      - tmrReviewToast:
+          Control: Timer@2.1.0
+          Properties:
+            AutoStart: =false
+            Duration: =If(varToast.Kind = "Error", 6000, 3000)
+            OnTimerEnd: =Set(varToast, Blank())
+            Repeat: =false
+            Start: =!IsBlank(varToast)
+            Visible: =false

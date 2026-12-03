@@ -42,7 +42,7 @@
     ['Run Sheets', 'RunKey', 'Run key', 'text'],
   ];
   // [list or library, internal name] to index
-  const INDEXES = [['Fleet Photos', 'RunKey'], ['Fleet Photos', 'RecordID'], ['Run Sheet Details', 'RunSheetID']];
+  const INDEXES = [['Fleet Photos', 'RunKey'], ['Fleet Photos', 'RecordID'], ['Run Sheet Details', 'RunSheetID'], ['Run Sheets', 'RunKey']];  // Run Sheets RunKey: the app checks it before creating a trip (2 Dec 2026)
 
   const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const schema = (name, title, kind) => {

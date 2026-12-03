@@ -88,6 +88,8 @@ Screens:
                         - lblDeclTitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(0, 112, 112, 1)
                               Font: =Font.'Segoe UI'
@@ -99,6 +101,8 @@ Screens:
                         - lblDeclSubtitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(96, 108, 118, 1)
                               Font: =Font.'Segoe UI'
@@ -190,6 +194,8 @@ Screens:
                         - lblDeclDriverHeading:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(0, 112, 112, 1)
                               Font: =Font.'Segoe UI'
@@ -215,6 +221,8 @@ Screens:
                         - lblDeclEmpNoLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -1157,6 +1165,8 @@ Screens:
                         - lblDeclCommentsLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -1285,13 +1295,13 @@ Screens:
                                       field_16: If(chkDecl14.Value, "Yes", "No"),
                                       field_17: Trim(txtDeclComments.Text)
                                   }),
-                              Notify("Declaration not saved: " & FirstError.Message, NotificationType.Error, 0);
+                              Set(varToast, {Kind: "Error", Msg: "Couldn't save your declaration. Check your signal and tap Submit again.", Detail: FirstError.Message, Id: Text(Now(), "hhmmssfff")});
                               Blank())});
                           UpdateContext({ctxSubmitting: false});
                           If(!IsBlank(ctxDeclSaved),
                               If(CountIf([chkDecl01.Value, chkDecl02.Value, chkDecl03.Value, chkDecl04.Value, chkDecl05.Value, chkDecl06.Value, chkDecl07.Value, chkDecl08.Value, chkDecl09.Value, chkDecl10.Value, chkDecl11.Value, chkDecl12.Value, chkDecl13.Value, chkDecl14.Value], !Value) > 0,
                                   Notify("Declaration saved. Some declarations were not ticked: tell your Supervisor before you drive.", NotificationType.Warning, 0),
-                                  Notify("Declaration saved. Drive safely.", NotificationType.Success));
+                                  Set(varToast, {Kind: "Success", Msg: "Declaration saved. Drive safely.", Detail: "", Id: Text(Now(), "hhmmssfff")}));
                               Navigate(scrHome))
                         PressedBorderColor: =RGBA(0, 0, 0, 0)
                         PressedColor: =RGBA(255, 255, 255, 1)
@@ -1327,7 +1337,7 @@ Screens:
                 Variant: AutoLayout
                 Properties:
                   Fill: =RGBA(255, 255, 255, 1)
-                  Height: =196
+                  Height: =40 + 56 + 20 + lblDeclBusyTitle.Height + lblDeclBusySub.Height + 8
                   LayoutAlignItems: =LayoutAlignItems.Center
                   LayoutDirection: =LayoutDirection.Vertical
                   LayoutGap: =10
@@ -1355,6 +1365,10 @@ Screens:
                   - lblDeclBusyTitle:
                       Control: Label@2.5.1
                       Properties:
+                        PaddingBottom: =0
+                        PaddingTop: =0
+                        Wrap: =true
+                        AutoHeight: =true
                         Align: =Align.Center
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(0, 112, 112, 1)
@@ -1368,6 +1382,9 @@ Screens:
                   - lblDeclBusySub:
                       Control: Label@2.5.1
                       Properties:
+                        PaddingBottom: =0
+                        PaddingTop: =0
+                        AutoHeight: =true
                         Align: =Align.Center
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(96, 108, 118, 1)
@@ -1378,3 +1395,100 @@ Screens:
                         Text: ="Please wait and keep the app open."
                         Width: =Parent.Width - 40
                         Wrap: =true
+      - conDeclToast:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            BorderColor: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(8, 144, 144, 1))
+            BorderThickness: =2
+            DropShadow: =DropShadow.Bold
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =Max(64, conDeclToastText.Height + 20)
+            LayoutAlignItems: =LayoutAlignItems.Center
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutGap: =10
+            PaddingBottom: =8
+            PaddingLeft: =14
+            PaddingRight: =4
+            PaddingTop: =8
+            RadiusBottomLeft: =14
+            RadiusBottomRight: =14
+            RadiusTopLeft: =14
+            RadiusTopRight: =14
+            Visible: =!IsBlank(varToast)
+            Width: =Min(Parent.Width - 32, 420)
+            X: =(Parent.Width - Self.Width) / 2
+            Y: =96
+          Children:
+            - icoDeclToastKind:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  Color: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(46, 160, 67, 1))
+                  Height: =32
+                  Icon: =If(varToast.Kind = "Error", Icon.Error, Icon.CheckBadge)
+                  Width: =32
+            - conDeclToastText:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =1
+                  Height: =lblDeclToastMsg.Height + If(lblDeclToastDetail.Visible, lblDeclToastDetail.Height, 0)
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutGap: =0
+                  LayoutMinHeight: =16
+                  LayoutMinWidth: =0
+                Children:
+                  - lblDeclToastMsg:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(31, 41, 51, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =28
+                        PaddingBottom: =2
+                        PaddingLeft: =0
+                        PaddingTop: =2
+                        Size: =14
+                        Text: =varToast.Msg
+                        Wrap: =true
+                  - lblDeclToastDetail:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(96, 108, 118, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =20
+                        PaddingBottom: =2
+                        PaddingLeft: =0
+                        PaddingTop: =0
+                        Size: =11
+                        Text: |-
+                          ="Details: " & varToast.Detail
+                        Visible: =!IsBlank(varToast.Detail)
+                        Wrap: =true
+            - icoDeclToastClose:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  AccessibleLabel: ="Close"
+                  Color: =RGBA(96, 108, 118, 1)
+                  Height: =48
+                  Icon: =Icon.Cancel
+                  OnSelect: =Set(varToast, Blank())
+                  PaddingBottom: =14
+                  PaddingLeft: =14
+                  PaddingRight: =14
+                  PaddingTop: =14
+                  Tooltip: ="Close"
+                  Width: =48
+      - tmrDeclToast:
+          Control: Timer@2.1.0
+          Properties:
+            AutoStart: =false
+            Duration: =If(varToast.Kind = "Error", 6000, 3000)
+            OnTimerEnd: =Set(varToast, Blank())
+            Repeat: =false
+            Start: =!IsBlank(varToast)
+            Visible: =false

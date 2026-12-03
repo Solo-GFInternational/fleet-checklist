@@ -98,6 +98,8 @@ Screens:
                   - lblPreTripTitle:
                       Control: Label@2.5.1
                       Properties:
+                        PaddingBottom: =0
+                        PaddingTop: =0
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(0, 112, 112, 1)
                         Font: =Font.'Segoe UI'
@@ -109,6 +111,8 @@ Screens:
                   - lblPreTripSubtitle:
                       Control: Label@2.5.1
                       Properties:
+                        PaddingBottom: =0
+                        PaddingTop: =0
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(96, 108, 118, 1)
                         Font: =Font.'Segoe UI'
@@ -175,10 +179,10 @@ Screens:
             NumberOfColumns: =1
             OnFailure: |-
               =UpdateContext({ctxSubmitting: false});
-              Notify("Not saved: " & frmPreTrip.Error, NotificationType.Error, 0)
+              Set(varToast, {Kind: "Error", Msg: "Couldn't save the checklist. Your answers are kept on this phone. Check your signal and tap Submit again.", Detail: frmPreTrip.Error, Id: Text(Now(), "hhmmssfff")})
             OnSuccess: |-
               =If(varReviewing,
-                  Notify("Sign-off saved", NotificationType.Success);
+                  Set(varToast, {Kind: "Success", Msg: "Sign-off saved", Detail: "", Id: Text(Now(), "hhmmssfff")});
                   Navigate(scrReview),
                   With({recId: frmPreTrip.LastSubmit.ID,
                         defects: Filter(
@@ -237,7 +241,7 @@ Screens:
                           Type: Coalesce(ThisRecord.Type, "Photo"), Item: Coalesce(ThisRecord.Item, ThisRecord.Type, "Photo"),
                           Img: ThisRecord.Img}));
                       IfError(SaveData(colPendingDefects, "fcCheckRetry"); SaveData(colPendingPhotos, "fcCheckRetryPhotos"); true, false);
-                      Notify(If(IsEmpty(colPendingPhotos), "Checklist saved", "Checklist saved. Photos are uploading in the background, you can carry on."), NotificationType.Success));
+                      Set(varToast, {Kind: "Success", Msg: If(IsEmpty(colPendingPhotos), "Checklist saved", "Checklist saved. Photos are uploading in the background, you can carry on."), Detail: "", Id: Text(Now(), "hhmmssfff")}));
                   Clear(colPhotos);
                   Clear(colDraft);
                   IfError(SaveData(colDraft, "fcCheckDraft"); SaveData(colPhotos, "fcCheckPhotos"); true, false);
@@ -286,7 +290,7 @@ Screens:
                 Properties:
                   BorderColor: =RGBA(208, 216, 218, 1)
                   DisplayName: ="Weekly checks"
-                  Height: =60
+                  Height: =Max(60, lblSecWeekly.Height + 16)
                   Visible: =varReviewing && ctxSec = "cabin"
                   Width: =Parent.Width
                   WidthFit: =true
@@ -296,10 +300,13 @@ Screens:
                   - lblSecWeekly:
                       Control: Label@2.5.1
                       Properties:
+                        AutoHeight: =true
                         Wrap: =true
                         Align: =Align.Left
                         Fill: =RGBA(8, 144, 144, 1)
                         PaddingLeft: =16
+                        PaddingTop: =8
+                        PaddingBottom: =8
                         BorderColor: =RGBA(0, 0, 0, 0)
                         BorderStyle: =BorderStyle.None
                         BorderThickness: =2
@@ -1057,7 +1064,7 @@ Screens:
                 Properties:
                   BorderColor: =RGBA(208, 216, 218, 1)
                   DisplayName: ="In the cabin"
-                  Height: =60
+                  Height: =Max(60, lblSecCabin.Height + 16)
                   Visible: =ctxSec = "cabin"
                   Width: =Parent.Width
                   WidthFit: =true
@@ -1067,10 +1074,13 @@ Screens:
                   - lblSecCabin:
                       Control: Label@2.5.1
                       Properties:
+                        AutoHeight: =true
                         Wrap: =true
                         Align: =Align.Left
                         Fill: =RGBA(8, 144, 144, 1)
                         PaddingLeft: =16
+                        PaddingTop: =8
+                        PaddingBottom: =8
                         BorderColor: =RGBA(0, 0, 0, 0)
                         BorderStyle: =BorderStyle.None
                         BorderThickness: =2
@@ -4815,7 +4825,7 @@ Screens:
                 Properties:
                   BorderColor: =RGBA(208, 216, 218, 1)
                   DisplayName: ="Expiry and weight stickers"
-                  Height: =60
+                  Height: =Max(60, lblSecStickers.Height + 16)
                   Visible: =ctxSec = "stickers"
                   Width: =Parent.Width
                   WidthFit: =true
@@ -4825,10 +4835,13 @@ Screens:
                   - lblSecStickers:
                       Control: Label@2.5.1
                       Properties:
+                        AutoHeight: =true
                         Wrap: =true
                         Align: =Align.Left
                         Fill: =RGBA(8, 144, 144, 1)
                         PaddingLeft: =16
+                        PaddingTop: =8
+                        PaddingBottom: =8
                         BorderColor: =RGBA(0, 0, 0, 0)
                         BorderStyle: =BorderStyle.None
                         BorderThickness: =2
@@ -5653,7 +5666,7 @@ Screens:
                   BorderColor: =RGBA(208, 216, 218, 1)
                   DisplayName: |-
                     ="Walk-around 1: Electrical"
-                  Height: =60
+                  Height: =Max(60, lblSecElectrical.Height + 16)
                   Visible: =ctxSec = "electrical"
                   Width: =Parent.Width
                   WidthFit: =true
@@ -5663,10 +5676,13 @@ Screens:
                   - lblSecElectrical:
                       Control: Label@2.5.1
                       Properties:
+                        AutoHeight: =true
                         Wrap: =true
                         Align: =Align.Left
                         Fill: =RGBA(8, 144, 144, 1)
                         PaddingLeft: =16
+                        PaddingTop: =8
+                        PaddingBottom: =8
                         BorderColor: =RGBA(0, 0, 0, 0)
                         BorderStyle: =BorderStyle.None
                         BorderThickness: =2
@@ -7089,7 +7105,7 @@ Screens:
                   BorderColor: =RGBA(208, 216, 218, 1)
                   DisplayName: |-
                     ="Walk-around 2: Body and engine"
-                  Height: =60
+                  Height: =Max(60, lblSecBody.Height + 16)
                   Visible: =ctxSec = "body"
                   Width: =Parent.Width
                   WidthFit: =true
@@ -7099,10 +7115,13 @@ Screens:
                   - lblSecBody:
                       Control: Label@2.5.1
                       Properties:
+                        AutoHeight: =true
                         Wrap: =true
                         Align: =Align.Left
                         Fill: =RGBA(8, 144, 144, 1)
                         PaddingLeft: =16
+                        PaddingTop: =8
+                        PaddingBottom: =8
                         BorderColor: =RGBA(0, 0, 0, 0)
                         BorderStyle: =BorderStyle.None
                         BorderThickness: =2
@@ -9469,7 +9488,7 @@ Screens:
                   BorderColor: =RGBA(208, 216, 218, 1)
                   DisplayName: |-
                     ="Walk-around 2: Tyres and tools"
-                  Height: =60
+                  Height: =Max(60, lblSecTyres.Height + 16)
                   Visible: =ctxSec = "tyres"
                   Width: =Parent.Width
                   WidthFit: =true
@@ -9479,10 +9498,13 @@ Screens:
                   - lblSecTyres:
                       Control: Label@2.5.1
                       Properties:
+                        AutoHeight: =true
                         Wrap: =true
                         Align: =Align.Left
                         Fill: =RGBA(8, 144, 144, 1)
                         PaddingLeft: =16
+                        PaddingTop: =8
+                        PaddingBottom: =8
                         BorderColor: =RGBA(0, 0, 0, 0)
                         BorderStyle: =BorderStyle.None
                         BorderThickness: =2
@@ -11531,7 +11553,7 @@ Screens:
                 Properties:
                   BorderColor: =RGBA(208, 216, 218, 1)
                   DisplayName: ="Accident Imagery"
-                  Height: =60
+                  Height: =Max(60, lblSecAccident.Height + 16)
                   Visible: =ctxSec = "accident"
                   Width: =Parent.Width
                   WidthFit: =true
@@ -11541,10 +11563,13 @@ Screens:
                   - lblSecAccident:
                       Control: Label@2.5.1
                       Properties:
+                        AutoHeight: =true
                         Wrap: =true
                         Align: =Align.Left
                         Fill: =RGBA(8, 144, 144, 1)
                         PaddingLeft: =16
+                        PaddingTop: =8
+                        PaddingBottom: =8
                         BorderColor: =RGBA(0, 0, 0, 0)
                         BorderStyle: =BorderStyle.None
                         BorderThickness: =2
@@ -11813,7 +11838,7 @@ Screens:
                 Properties:
                   BorderColor: =RGBA(208, 216, 218, 1)
                   DisplayName: ="Truck Profiles"
-                  Height: =60
+                  Height: =Max(60, lblSecProfiles.Height + 16)
                   Visible: =!varReviewing && ctxSec = "profiles"
                   Width: =Parent.Width
                   WidthFit: =true
@@ -11823,10 +11848,13 @@ Screens:
                   - lblSecProfiles:
                       Control: Label@2.5.1
                       Properties:
+                        AutoHeight: =true
                         Wrap: =true
                         Align: =Align.Left
                         Fill: =RGBA(8, 144, 144, 1)
                         PaddingLeft: =16
+                        PaddingTop: =8
+                        PaddingBottom: =8
                         BorderColor: =RGBA(0, 0, 0, 0)
                         BorderStyle: =BorderStyle.None
                         BorderThickness: =2
@@ -12016,7 +12044,7 @@ Screens:
                 Properties:
                   BorderColor: =RGBA(208, 216, 218, 1)
                   DisplayName: ="Other comments"
-                  Height: =60
+                  Height: =Max(60, lblSecRemarks.Height + 16)
                   Visible: =ctxSec = "remarks"
                   Width: =Parent.Width
                   WidthFit: =true
@@ -12026,10 +12054,13 @@ Screens:
                   - lblSecRemarks:
                       Control: Label@2.5.1
                       Properties:
+                        AutoHeight: =true
                         Wrap: =true
                         Align: =Align.Left
                         Fill: =RGBA(8, 144, 144, 1)
                         PaddingLeft: =16
+                        PaddingTop: =8
+                        PaddingBottom: =8
                         BorderColor: =RGBA(0, 0, 0, 0)
                         BorderStyle: =BorderStyle.None
                         BorderThickness: =2
@@ -13631,9 +13662,9 @@ Screens:
                                       Patch('GF Fleet Checklist Defects', Defaults('GF Fleet Checklist Defects'), {
                                           Title: DataCardKey49.Text, ChecklistID: varCheck.ID, Truck: varCheck.field_1,
                                           ItemField: "field_44", Comment: txtGreasingCmt.Text}));
-                                  Notify("Sign-off saved", NotificationType.Success);
+                                  Set(varToast, {Kind: "Success", Msg: "Sign-off saved", Detail: "", Id: Text(Now(), "hhmmssfff")});
                                   Navigate(scrReview),
-                                  Notify("Sign-off not saved: " & FirstError.Message, NotificationType.Error, 0)))
+                                  Set(varToast, {Kind: "Error", Msg: "Couldn't save the sign-off. Check your signal and tap Save sign-off again.", Detail: FirstError.Message, Id: Text(Now(), "hhmmssfff")})))
                         Size: =15
                         Text: ="Save sign-off"
                         Visible: =varReviewing && ctxPage >= CountRows(colPages)
@@ -13662,7 +13693,7 @@ Screens:
                 Variant: AutoLayout
                 Properties:
                   Fill: =RGBA(255, 255, 255, 1)
-                  Height: =196
+                  Height: =40 + 56 + 20 + lblPreTripBusyTitle.Height + lblPreTripBusySub.Height + 8
                   LayoutAlignItems: =LayoutAlignItems.Center
                   LayoutDirection: =LayoutDirection.Vertical
                   LayoutGap: =10
@@ -13690,6 +13721,10 @@ Screens:
                   - lblPreTripBusyTitle:
                       Control: Label@2.5.1
                       Properties:
+                        PaddingBottom: =0
+                        PaddingTop: =0
+                        Wrap: =true
+                        AutoHeight: =true
                         Align: =Align.Center
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(0, 112, 112, 1)
@@ -13703,6 +13738,9 @@ Screens:
                   - lblPreTripBusySub:
                       Control: Label@2.5.1
                       Properties:
+                        PaddingBottom: =0
+                        PaddingTop: =0
+                        AutoHeight: =true
                         Align: =Align.Center
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(96, 108, 118, 1)
@@ -13713,3 +13751,100 @@ Screens:
                         Text: ="Please wait and keep the app open."
                         Width: =Parent.Width - 40
                         Wrap: =true
+      - conPreTripToast:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            BorderColor: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(8, 144, 144, 1))
+            BorderThickness: =2
+            DropShadow: =DropShadow.Bold
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =Max(64, conPreTripToastText.Height + 20)
+            LayoutAlignItems: =LayoutAlignItems.Center
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutGap: =10
+            PaddingBottom: =8
+            PaddingLeft: =14
+            PaddingRight: =4
+            PaddingTop: =8
+            RadiusBottomLeft: =14
+            RadiusBottomRight: =14
+            RadiusTopLeft: =14
+            RadiusTopRight: =14
+            Visible: =!IsBlank(varToast)
+            Width: =Min(Parent.Width - 32, 420)
+            X: =(Parent.Width - Self.Width) / 2
+            Y: =96
+          Children:
+            - icoPreTripToastKind:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  Color: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(46, 160, 67, 1))
+                  Height: =32
+                  Icon: =If(varToast.Kind = "Error", Icon.Error, Icon.CheckBadge)
+                  Width: =32
+            - conPreTripToastText:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =1
+                  Height: =lblPreTripToastMsg.Height + If(lblPreTripToastDetail.Visible, lblPreTripToastDetail.Height, 0)
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutGap: =0
+                  LayoutMinHeight: =16
+                  LayoutMinWidth: =0
+                Children:
+                  - lblPreTripToastMsg:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(31, 41, 51, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =28
+                        PaddingBottom: =2
+                        PaddingLeft: =0
+                        PaddingTop: =2
+                        Size: =14
+                        Text: =varToast.Msg
+                        Wrap: =true
+                  - lblPreTripToastDetail:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(96, 108, 118, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =20
+                        PaddingBottom: =2
+                        PaddingLeft: =0
+                        PaddingTop: =0
+                        Size: =11
+                        Text: |-
+                          ="Details: " & varToast.Detail
+                        Visible: =!IsBlank(varToast.Detail)
+                        Wrap: =true
+            - icoPreTripToastClose:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  AccessibleLabel: ="Close"
+                  Color: =RGBA(96, 108, 118, 1)
+                  Height: =48
+                  Icon: =Icon.Cancel
+                  OnSelect: =Set(varToast, Blank())
+                  PaddingBottom: =14
+                  PaddingLeft: =14
+                  PaddingRight: =14
+                  PaddingTop: =14
+                  Tooltip: ="Close"
+                  Width: =48
+      - tmrPreTripToast:
+          Control: Timer@2.1.0
+          Properties:
+            AutoStart: =false
+            Duration: =If(varToast.Kind = "Error", 6000, 3000)
+            OnTimerEnd: =Set(varToast, Blank())
+            Repeat: =false
+            Start: =!IsBlank(varToast)
+            Visible: =false

@@ -5,30 +5,40 @@ Screens:
       LoadingSpinnerColor: =RGBA(8, 144, 144, 1)
       OnVisible: |-
         =If(IsEmpty(colInvoicePhotos), IfError(LoadData(colInvoicePhotos, "fcRunPhotos", true); true, false));
-        If(IsBlank(varRunSheet),
-            UpdateContext({ctxTab: "Trip"}),
-            If(IsEmpty(colRunStops) && !IsBlank(varRunSheet.ID) && Connection.Connected,
-                ClearCollect(colRunStops,
-                    ForAll(Filter('Run Sheet Details', RunSheetID = varRunSheet.ID), {
-                        LocalKey: "sp-" & ThisRecord.ID,
-                        ID: ThisRecord.ID,
-                        Synced: true,
-                        Title: ThisRecord.Title,
-                        StopOrder: ThisRecord.StopOrder,
-                        TimeOut: ThisRecord.TimeOut,
-                        NoofCtns: ThisRecord.NoofCtns,
-                        NoofInvoices: ThisRecord.NoofInvoices,
-                        ArriveTime: ThisRecord.ArriveTime,
-                        TruckTemp: ThisRecord.TruckTemp,
-                        StartOpTime: ThisRecord.StartOpTime,
-                        CompleteOpTime: ThisRecord.CompleteOpTime,
-                        Duration: ThisRecord.Duration,
-                        HSEQComments: ThisRecord.HSEQComments}));
-                IfError(SaveData(colRunStops, "fcRunStops"); true, false));
-            UpdateContext({ctxTab: If(varRunSheet.PendingSubmit, "End", "Stops")}));
-        UpdateContext({ctxReturned: Coalesce(varRunSheet.TimeReturned, ""), ctxDeparture: Coalesce(varRunSheet.ExpectedDeparture, ""), ctxTruckLocked: !IsBlank(varTruck), ctxInvBalanced: If(varRunSheet.PendingSubmit, varRunSheet.InvoiceBalanced, Blank()), ctxSyncing: false, ctxSubmitting: false, ctxSyncError: ""});
-        UpdateContext({ctxEdit: Blank(), ctxTimeOut: "", ctxArrive: "", ctxStartOp: "", ctxCompleteOp: "", ctxCamSlot: 0, ctxCamShot: Blank()});
-        UpdateContext({ctxStopKey: With({o: First(Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !(StopKey in colRunStops.LocalKey)))}, Coalesce(o.StopKey, Text(GUID())))});
+        If(IsBlank(varRunLastUpload),
+            IfError(LoadData(colRunLastUpload, "fcRunLastUpload", true); true, false);
+            Set(varRunLastUpload, First(colRunLastUpload).At));
+        If(IsEmpty(colRunDraft), IfError(LoadData(colRunDraft, "fcRunDraft", true); true, false));
+        // Autosave (2 Dec 2026): every box is saved to the phone ("fcRunDraft") when the driver leaves it or taps Now,
+        // so the run sheet reopens where they left off. The draft belongs to one run (RunKey; "" = run not started yet).
+        With({d: First(colRunDraft)},
+            With({ok: !IsBlank(d) && d.RunKey = Coalesce(varRunSheet.LocalKey, "")},
+                Set(varRunDraft, If(ok, d, {
+                    RunKey: Coalesce(varRunSheet.LocalKey, ""), Tab: "", StopKey: "", EditKey: "",
+                    Truck: Coalesce(varRunSheet.Title, varTruck, ""),
+                    Partner: Coalesce(varRunSheet.Partner, ""),
+                    Area: Coalesce(varRunSheet.Area, ""),
+                    Invoices: Text(varRunSheet.NoofInvoices),
+                    StartMileage: If(IsBlank(varRunSheet),
+                        With({lo: LookUp(colTrucks, Title = varTruck).LastOdometer}, If(IsBlank(lo), "", Text(lo))),
+                        Text(varRunSheet.StartMileage)),
+                    Departure: Coalesce(varRunSheet.ExpectedDeparture, ""),
+                    Arrive: "", Dest: "", Ctns: "", StopInv: "", Temp: "", StartOp: "", CompleteOp: "", TimeOut: "", Cmt: "",
+                    Returned: Coalesce(varRunSheet.TimeReturned, ""),
+                    EndMileage: Text(varRunSheet.EndMileage),
+                    Analog: Text(varRunSheet.AnalogTemp),
+                    PlugIn: Text(varRunSheet.PlugInTemp),
+                    BalanceQty: Text(varRunSheet.BalanceQty),
+                    InvBalanced: ""}));
+                UpdateContext({
+                    ctxTab: If(IsBlank(varRunSheet), "Trip", ok && !IsBlank(d.Tab), d.Tab, "Stops"),
+                    ctxEdit: If(ok && !IsBlank(d.EditKey), LookUp(colRunStops, LocalKey = d.EditKey), Blank()),
+                    ctxInvBalanced: If(ok && !IsBlank(d.InvBalanced), d.InvBalanced = "Yes", Blank()),
+                    ctxStopKey: If(ok && !IsBlank(d.StopKey), d.StopKey,
+                        With({o: First(Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !(StopKey in colRunStops.LocalKey)))}, Coalesce(o.StopKey, Text(GUID()))))});
+                If(ok && (!IsBlank(d.Dest) || !IsBlank(d.Arrive)), Notify("Carrying on where you left off.", NotificationType.Information))));
+        Set(varRunDraft, Patch(varRunDraft, {StopKey: ctxStopKey}));
+        UpdateContext({ctxTruckLocked: !IsBlank(varTruck), ctxSyncing: false, ctxSubmitting: false, ctxSyncError: "", ctxSyncDetail: "", ctxCamSlot: 0, ctxCamShot: Blank()});
         Reset(txtStopArriveHH);
         Reset(txtStopArriveMM);
         Reset(txtStopDestination);
@@ -125,6 +135,8 @@ Screens:
                         - lblRunSheetTitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(0, 112, 112, 1)
                               Font: =Font.'Segoe UI'
@@ -136,6 +148,8 @@ Screens:
                         - lblRunSheetSubtitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(96, 108, 118, 1)
                               Font: =Font.'Segoe UI'
@@ -226,7 +240,10 @@ Screens:
                         HoverColor: =RGBA(0, 112, 112, 1)
                         HoverFill: =RGBA(226, 243, 242, 1)
                         OnSelect: |-
-                          =UpdateContext({ctxTab: "Trip"})
+                          =UpdateContext({ctxTab: "Trip"});
+                          Set(varRunDraft, Patch(varRunDraft, {Tab: "Trip"}));
+                          ClearCollect(colRunDraft, varRunDraft);
+                          IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                         PressedBorderColor: =RGBA(0, 112, 112, 1)
                         PressedColor: =RGBA(0, 112, 112, 1)
                         PressedFill: =RGBA(226, 243, 242, 1)
@@ -257,7 +274,10 @@ Screens:
                         HoverColor: =RGBA(0, 112, 112, 1)
                         HoverFill: =RGBA(226, 243, 242, 1)
                         OnSelect: |-
-                          =UpdateContext({ctxTab: "Stops"})
+                          =UpdateContext({ctxTab: "Stops"});
+                          Set(varRunDraft, Patch(varRunDraft, {Tab: "Stops"}));
+                          ClearCollect(colRunDraft, varRunDraft);
+                          IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                         PressedBorderColor: =RGBA(0, 112, 112, 1)
                         PressedColor: =RGBA(0, 112, 112, 1)
                         PressedFill: =RGBA(226, 243, 242, 1)
@@ -288,7 +308,10 @@ Screens:
                         HoverColor: =RGBA(0, 112, 112, 1)
                         HoverFill: =RGBA(226, 243, 242, 1)
                         OnSelect: |-
-                          =UpdateContext({ctxTab: "End"})
+                          =UpdateContext({ctxTab: "End"});
+                          Set(varRunDraft, Patch(varRunDraft, {Tab: "End"}));
+                          ClearCollect(colRunDraft, varRunDraft);
+                          IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                         PressedBorderColor: =RGBA(0, 112, 112, 1)
                         PressedColor: =RGBA(0, 112, 112, 1)
                         PressedFill: =RGBA(226, 243, 242, 1)
@@ -321,7 +344,7 @@ Screens:
                       Properties:
                         Fill: =If(Connection.Connected, RGBA(226, 243, 242, 1), RGBA(254, 246, 204, 1))
                         FillPortions: =0
-                        Height: =Max(76, lblRunSyncStatus.Height + 20)
+                        Height: =Max(76, conRunSyncText.Height + 20)
                         LayoutAlignItems: =LayoutAlignItems.Center
                         LayoutDirection: =LayoutDirection.Horizontal
                         LayoutGap: =12
@@ -336,27 +359,54 @@ Screens:
                         RadiusTopLeft: =12
                         RadiusTopRight: =12
                         Visible: |-
-                          =!IsBlank(varRunSheet) && (varRunSheet.PendingSubmit || !IsEmpty(Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !Uploaded && StopKey in colRunStops.LocalKey)))
+                          =!IsBlank(varRunSheet) && !IsEmpty(Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !Uploaded && StopKey in colRunStops.LocalKey))
                       Children:
-                        - lblRunSyncStatus:
-                            Control: Label@2.5.1
+                        - conRunSyncText:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
                             Properties:
-                              AutoHeight: =true
-                              BorderStyle: =BorderStyle.None
-                              Color: =RGBA(31, 41, 51, 1)
-                              Font: =Font.'Segoe UI'
-                              FontWeight: =FontWeight.Semibold
                               FillPortions: =1
+                              Height: =lblRunSyncStatus.Height + If(lblRunSyncDetail.Visible, 4 + lblRunSyncDetail.Height, 0)
+                              LayoutAlignItems: =LayoutAlignItems.Stretch
+                              LayoutDirection: =LayoutDirection.Vertical
+                              LayoutGap: =4
+                              LayoutMinHeight: =16
                               LayoutMinWidth: =0
-                              Height: =56
-                              PaddingLeft: =0
-                              Size: =13
-                              Text: |-
-                                =With({n: CountRows(Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !Uploaded && StopKey in colRunStops.LocalKey))},
-                                    If(!Connection.Connected, "You're offline. Your run sheet is saved on this phone. Tap Upload now when you have signal.",
-                                        ctxSyncing, "Uploading…",
-                                        Trim(If(varRunSheet.PendingSubmit, "Your run sheet hasn't been sent yet. Tap Upload now.", "") & If(n > 0, " " & n & If(n = 1, " invoice photo is", " invoice photos are") & " waiting to upload.", "") & If(IsBlank(ctxSyncError), "", " " & ctxSyncError))))
-                              Wrap: =true
+                            Children:
+                              - lblRunSyncStatus:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AutoHeight: =true
+                                    BorderStyle: =BorderStyle.None
+                                    Color: =RGBA(31, 41, 51, 1)
+                                    Font: =Font.'Segoe UI'
+                                    FontWeight: =FontWeight.Semibold
+                                    FillPortions: =0
+                                    Height: =56
+                                    PaddingLeft: =0
+                                    Size: =13
+                                    Text: |-
+                                      =With({n: CountRows(Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !Uploaded && StopKey in colRunStops.LocalKey))},
+                                          If(!Connection.Connected, n & If(n = 1, " invoice photo is", " invoice photos are") & " saved on this phone. They upload when you have signal.",
+                                              ctxSyncing, "Uploading invoice photos…",
+                                              Trim(n & If(n = 1, " invoice photo is", " invoice photos are") & " waiting to upload." & If(IsBlank(ctxSyncError), "", " " & ctxSyncError))) &
+                                          If(IsBlank(varRunLastUpload), "", " Last upload " & Text(varRunLastUpload, If(IsToday(varRunLastUpload), "h:mm am/pm", "d mmm, h:mm am/pm")) & "."))
+                                    Wrap: =true
+                              - lblRunSyncDetail:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    AutoHeight: =true
+                                    BorderStyle: =BorderStyle.None
+                                    Color: =RGBA(96, 108, 118, 1)
+                                    Font: =Font.'Segoe UI'
+                                    FillPortions: =0
+                                    Height: =20
+                                    PaddingLeft: =0
+                                    Size: =11
+                                    Text: |-
+                                      ="Details: " & ctxSyncDetail
+                                    Visible: =!ctxSyncing && !IsBlank(ctxSyncDetail)
+                                    Wrap: =true
                         - btnRunSync:
                             Control: Classic/Button@2.2.0
                             Properties:
@@ -377,8 +427,9 @@ Screens:
                               HoverFill: =RGBA(0, 112, 112, 1)
                               OnSelect: |-
                                 =If(Connection.Connected && !IsBlank(varRunSheet) && !ctxSyncing,
-                                    UpdateContext({ctxSyncing: true, ctxSyncError: ""});
+                                    UpdateContext({ctxSyncing: true, ctxSyncError: "", ctxSyncDetail: ""});
                                     Clear(colSyncErrors);
+                                    Clear(colSyncSent);
                                     ClearCollect(colPhotosToSync, Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !Uploaded && StopKey in colRunStops.LocalKey));
                                     ForAll(colPhotosToSync As p,
                                         With({s: LookUp(colRunStops, LocalKey = p.StopKey)},
@@ -390,79 +441,22 @@ Screens:
                                                     Coalesce(s.ID, 0),
                                                     "Run Sheet Details",
                                                     {file: {name: "invoice.jpg", contentBytes: p.Img}, text_4: p.RunKey, text_5: p.StopKey});
-                                                Patch(colInvoicePhotos, LookUp(colInvoicePhotos, RunKey = p.RunKey && StopKey = p.StopKey && Slot = p.Slot && !Uploaded), {Img: Blank(), Uploaded: true}); true,
-                                                Collect(colSyncErrors, {Msg: "Invoice photo: " & FirstError.Message}); false)));
+                                                Patch(colInvoicePhotos, LookUp(colInvoicePhotos, RunKey = p.RunKey && StopKey = p.StopKey && Slot = p.Slot && !Uploaded), {Img: Blank(), Uploaded: true});
+                                                Collect(colSyncSent, {What: "Photo"}); true,
+                                                Collect(colSyncErrors, {
+                                                    Msg: "Couldn't upload an invoice photo (stop " & s.StopOrder & "). Check your signal and tap Upload now.",
+                                                    Detail: FirstError.Message}); false)));
                                     IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); true, false);
-                                    If(varRunSheet.PendingSubmit,
-                                        If(IsBlank(varRunSheet.ID),
-                                            IfError(
-                                                With({r: Patch('Run Sheets', Defaults('Run Sheets'), {
-                                                        Title: varRunSheet.Title,
-                                                        RunDate: varRunSheet.RunDate,
-                                                        DateofDrive: varRunSheet.DateofDrive,
-                                                        Driver: varRunSheet.DriverName,
-                                                        DriverName: varRunSheet.DriverName,
-                                                        Partner: varRunSheet.Partner,
-                                                        Area: varRunSheet.Area,
-                                                        NoofInvoices: varRunSheet.NoofInvoices,
-                                                        StartMileage: varRunSheet.StartMileage,
-                                                        ExpectedDeparture: varRunSheet.ExpectedDeparture,
-                                                        TimeReturned: varRunSheet.TimeReturned,
-                                                        EndMileage: varRunSheet.EndMileage,
-                                                        AnalogTemp_x002e_: varRunSheet.AnalogTemp,
-                                                        TemponPlugIn: varRunSheet.PlugInTemp,
-                                                        QtyonBalanceRecovery: varRunSheet.BalanceQty,
-                                                        InvoiceBalanced: varRunSheet.InvoiceBalanced,
-                                                        NoofStops: CountRows(colRunStops),
-                                                        NoofInvoicePhotos: Sum(colRunStops, NoofInvoices),
-                                                        RunKey: varRunSheet.LocalKey,
-                                                        Status: {Value: "Open"},
-                                                        ActiveYes_x002f_No: true
-                                                    })},
-                                                    Set(varRunSheet, Patch(varRunSheet, {ID: r.ID, Synced: true})));
-                                                ClearCollect(colLocalRun, varRunSheet);
-                                                IfError(SaveData(colLocalRun, "fcRunHeader"); true, false);
-                                                true,
-                                                Collect(colSyncErrors, {Msg: "Trip: " & FirstError.Message});
-                                                false));
-                                        If(!IsBlank(varRunSheet.ID),
-                                            ClearCollect(colStopsToSync, Filter(colRunStops, IsBlank(ID)));
-                                            ForAll(colStopsToSync As s,
-                                                IfError(
-                                                    With({r: Patch('Run Sheet Details', Defaults('Run Sheet Details'), {
-                                                            Title: s.Title,
-                                                            RunSheet: {Id: varRunSheet.ID, Value: Text(varRunSheet.ID)},
-                                                            RunSheetID: varRunSheet.ID,
-                                                            StopOrder: s.StopOrder,
-                                                            TimeOut: s.TimeOut,
-                                                            NoofCtns: s.NoofCtns,
-                                                            NoofInvoices: s.NoofInvoices,
-                                                            ArriveTime: s.ArriveTime,
-                                                            TruckTemp: s.TruckTemp,
-                                                            StartOpTime: s.StartOpTime,
-                                                            CompleteOpTime: s.CompleteOpTime,
-                                                            Duration: s.Duration,
-                                                            HSEQComments: s.HSEQComments,
-                                                            Active: true
-                                                        })},
-                                                        Patch(colRunStops, LookUp(colRunStops, LocalKey = s.LocalKey), {ID: r.ID, Synced: true}));
-                                                    true,
-                                                    Collect(colSyncErrors, {Msg: "Stop " & s.StopOrder & ": " & FirstError.Message});
-                                                    false))));
-                                    If(varRunSheet.PendingSubmit && !IsBlank(varRunSheet.ID) && IsEmpty(Filter(colRunStops, IsBlank(ID))) && IsEmpty(Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !Uploaded && StopKey in colRunStops.LocalKey)),
-                                        RemoveIf(colInvoicePhotos, RunKey = varRunSheet.LocalKey);
-                                        IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); true, false);
-                                        Set(varRunSheet, Blank());
-                                        Clear(colRunStops);
-                                        Clear(colLocalRun);
-                                        IfError(SaveData(colLocalRun, "fcRunHeader"); SaveData(colRunStops, "fcRunStops"); true, false);
-                                        Notify("Run sheet submitted. Thank you.", NotificationType.Success);
-                                        Navigate(scrHome));
-                                    If(!IsBlank(varRunSheet),
-                                        ClearCollect(colLocalRun, varRunSheet);
-                                        IfError(SaveData(colLocalRun, "fcRunHeader"); true, false);
-                                        IfError(SaveData(colRunStops, "fcRunStops"); true, false));
-                                    UpdateContext({ctxSyncing: false, ctxSubmitting: false, ctxSyncError: Coalesce(First(colSyncErrors).Msg, "")}))
+                                    If(!IsEmpty(colSyncSent),
+                                        Set(varRunLastUpload, Now());
+                                        ClearCollect(colRunLastUpload, {At: varRunLastUpload});
+                                        IfError(SaveData(colRunLastUpload, "fcRunLastUpload"); true, false));
+                                    // Plain message in lblRunSyncStatus; the raw flow text in lblRunSyncDetail
+                                    UpdateContext({
+                                        ctxSyncing: false,
+                                        ctxSyncError: If(IsEmpty(colSyncErrors), "",
+                                            First(colSyncErrors).Msg & If(CountRows(colSyncErrors) > 1, " " & (CountRows(colSyncErrors) - 1) & " more didn't upload either.", "")),
+                                        ctxSyncDetail: Coalesce(First(colSyncErrors).Detail, "")}))
                               PressedBorderColor: =RGBA(0, 0, 0, 0)
                               PressedColor: =RGBA(255, 255, 255, 1)
                               PressedFill: =RGBA(0, 112, 112, 1)
@@ -499,6 +493,8 @@ Screens:
                         - lblRunTripHeading:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(0, 112, 112, 1)
                               Font: =Font.'Segoe UI'
@@ -524,6 +520,8 @@ Screens:
                         - lblRunTruckLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -535,10 +533,15 @@ Screens:
                         - txtRunTruck:
                             Control: Classic/TextInput@2.3.2
                             Properties:
+                              OnChange: |-
+                                =Set(varRunDraft, Patch(varRunDraft, {Truck: Self.Text}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                               BorderColor: =RGBA(208, 216, 218, 1)
                               BorderThickness: =1
                               Color: =RGBA(31, 41, 51, 1)
-                              Default: =Coalesce(varRunSheet.Title, varTruck, "")
+                              Default: |-
+                                =Coalesce(varRunSheet.Title, varTruck, varRunDraft.Truck, "")
                               DisplayMode: =If(ctxTruckLocked, DisplayMode.View, DisplayMode.Edit)
                               Fill: =RGBA(255, 255, 255, 1)
                               FocusedBorderColor: =RGBA(8, 144, 144, 1)
@@ -571,6 +574,8 @@ Screens:
                         - lblRunPartnerLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -582,10 +587,15 @@ Screens:
                         - txtRunPartner:
                             Control: Classic/TextInput@2.3.2
                             Properties:
+                              OnChange: |-
+                                =Set(varRunDraft, Patch(varRunDraft, {Partner: Self.Text}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                               BorderColor: =RGBA(208, 216, 218, 1)
                               BorderThickness: =1
                               Color: =RGBA(31, 41, 51, 1)
-                              Default: =If(IsBlank(varRunSheet), "", varRunSheet.Partner)
+                              Default: |-
+                                =varRunDraft.Partner
                               Fill: =RGBA(255, 255, 255, 1)
                               FocusedBorderColor: =RGBA(8, 144, 144, 1)
                               FocusedBorderThickness: =2
@@ -603,6 +613,8 @@ Screens:
                         - lblRunAreaLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -614,10 +626,15 @@ Screens:
                         - txtRunArea:
                             Control: Classic/TextInput@2.3.2
                             Properties:
+                              OnChange: |-
+                                =Set(varRunDraft, Patch(varRunDraft, {Area: Self.Text}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                               BorderColor: =RGBA(208, 216, 218, 1)
                               BorderThickness: =1
                               Color: =RGBA(31, 41, 51, 1)
-                              Default: =If(IsBlank(varRunSheet), "", varRunSheet.Area)
+                              Default: |-
+                                =varRunDraft.Area
                               Fill: =RGBA(255, 255, 255, 1)
                               FocusedBorderColor: =RGBA(8, 144, 144, 1)
                               FocusedBorderThickness: =2
@@ -635,6 +652,8 @@ Screens:
                         - lblRunInvoicesLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -646,10 +665,15 @@ Screens:
                         - txtRunInvoices:
                             Control: Classic/TextInput@2.3.2
                             Properties:
+                              OnChange: |-
+                                =Set(varRunDraft, Patch(varRunDraft, {Invoices: Self.Text}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                               BorderColor: =RGBA(208, 216, 218, 1)
                               BorderThickness: =1
                               Color: =RGBA(31, 41, 51, 1)
-                              Default: =If(IsBlank(varRunSheet), "", Text(varRunSheet.NoofInvoices))
+                              Default: |-
+                                =varRunDraft.Invoices
                               Fill: =RGBA(255, 255, 255, 1)
                               FocusedBorderColor: =RGBA(8, 144, 144, 1)
                               FocusedBorderThickness: =2
@@ -668,6 +692,8 @@ Screens:
                         - lblRunStartMileageLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -679,13 +705,15 @@ Screens:
                         - txtRunStartMileage:
                             Control: Classic/TextInput@2.3.2
                             Properties:
+                              OnChange: |-
+                                =Set(varRunDraft, Patch(varRunDraft, {StartMileage: Self.Text}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                               BorderColor: =RGBA(208, 216, 218, 1)
                               BorderThickness: =1
                               Color: =RGBA(31, 41, 51, 1)
                               Default: |-
-                                =If(IsBlank(varRunSheet),
-                                    With({lo: LookUp(colTrucks, Title = varTruck).LastOdometer}, If(IsBlank(lo), "", Text(lo))),
-                                    Text(varRunSheet.StartMileage))
+                                =varRunDraft.StartMileage
                               Fill: =RGBA(255, 255, 255, 1)
                               FocusedBorderColor: =RGBA(8, 144, 144, 1)
                               FocusedBorderThickness: =2
@@ -727,6 +755,8 @@ Screens:
                         - lblRunExpectedHeading:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(0, 112, 112, 1)
                               Font: =Font.'Segoe UI'
@@ -738,6 +768,8 @@ Screens:
                         - lblRunDepartureLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -761,12 +793,17 @@ Screens:
                               - txtRunDepartureHH:
                                   Control: Classic/TextInput@2.3.2
                                   Properties:
+                                    OnChange: |-
+                                      =Set(varRunDraft, Patch(varRunDraft, {Departure: With({h: Trim(txtRunDepartureHH.Text), m: Trim(txtRunDepartureMM.Text)}, If(IsBlank(h) && IsBlank(m), "", h & ":" & m))}));
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     AccessibleLabel: ="Actual departure time, hours"
                                     Align: =Align.Center
                                     BorderColor: =RGBA(208, 216, 218, 1)
                                     BorderThickness: =1
                                     Color: =RGBA(31, 41, 51, 1)
-                                    Default: =If(IsBlank(ctxDeparture), "", First(Split(ctxDeparture, ":")).Value)
+                                    Default: |-
+                                      =If(IsBlank(varRunDraft.Departure), "", First(Split(varRunDraft.Departure, ":")).Value)
                                     Fill: =RGBA(255, 255, 255, 1)
                                     FillPortions: =0
                                     FocusedBorderColor: =RGBA(8, 144, 144, 1)
@@ -804,12 +841,17 @@ Screens:
                               - txtRunDepartureMM:
                                   Control: Classic/TextInput@2.3.2
                                   Properties:
+                                    OnChange: |-
+                                      =Set(varRunDraft, Patch(varRunDraft, {Departure: With({h: Trim(txtRunDepartureHH.Text), m: Trim(txtRunDepartureMM.Text)}, If(IsBlank(h) && IsBlank(m), "", h & ":" & m))}));
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     AccessibleLabel: ="Actual departure time, minutes"
                                     Align: =Align.Center
                                     BorderColor: =RGBA(208, 216, 218, 1)
                                     BorderThickness: =1
                                     Color: =RGBA(31, 41, 51, 1)
-                                    Default: =If(IsBlank(ctxDeparture), "", Last(Split(ctxDeparture, ":")).Value)
+                                    Default: |-
+                                      =If(IsBlank(varRunDraft.Departure), "", Last(Split(varRunDraft.Departure, ":")).Value)
                                     Fill: =RGBA(255, 255, 255, 1)
                                     FillPortions: =0
                                     FocusedBorderColor: =RGBA(8, 144, 144, 1)
@@ -848,9 +890,11 @@ Screens:
                                     HoverColor: =RGBA(0, 112, 112, 1)
                                     HoverFill: =RGBA(226, 243, 242, 1)
                                     OnSelect: |-
-                                      =UpdateContext({ctxDeparture: Text(Now(), "hh:mm")});
+                                      =Set(varRunDraft, Patch(varRunDraft, {Departure: Text(Now(), "hh:mm")}));
                                       Reset(txtRunDepartureHH);
-                                      Reset(txtRunDepartureMM)
+                                      Reset(txtRunDepartureMM);
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     PressedBorderColor: =RGBA(0, 112, 112, 1)
                                     PressedColor: =RGBA(0, 112, 112, 1)
                                     PressedFill: =RGBA(226, 243, 242, 1)
@@ -864,6 +908,8 @@ Screens:
                               - lblRunDepartureVal:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
                                     Height: =24
                                     Text: |-
                                       =With({h: Trim(txtRunDepartureHH.Text), m: Trim(txtRunDepartureMM.Text)},
@@ -933,6 +979,8 @@ Screens:
                         - lblStopEntryHeading:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(0, 112, 112, 1)
                               Font: =Font.'Segoe UI'
@@ -944,6 +992,8 @@ Screens:
                         - lblStopArriveLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -967,12 +1017,17 @@ Screens:
                               - txtStopArriveHH:
                                   Control: Classic/TextInput@2.3.2
                                   Properties:
+                                    OnChange: |-
+                                      =Set(varRunDraft, Patch(varRunDraft, {Arrive: With({h: Trim(txtStopArriveHH.Text), m: Trim(txtStopArriveMM.Text)}, If(IsBlank(h) && IsBlank(m), "", h & ":" & m))}));
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     AccessibleLabel: ="Arrive time, hours"
                                     Align: =Align.Center
                                     BorderColor: =RGBA(208, 216, 218, 1)
                                     BorderThickness: =1
                                     Color: =RGBA(31, 41, 51, 1)
-                                    Default: =If(IsBlank(ctxArrive), "", First(Split(ctxArrive, ":")).Value)
+                                    Default: |-
+                                      =If(IsBlank(varRunDraft.Arrive), "", First(Split(varRunDraft.Arrive, ":")).Value)
                                     Fill: =RGBA(255, 255, 255, 1)
                                     FillPortions: =0
                                     FocusedBorderColor: =RGBA(8, 144, 144, 1)
@@ -1010,12 +1065,17 @@ Screens:
                               - txtStopArriveMM:
                                   Control: Classic/TextInput@2.3.2
                                   Properties:
+                                    OnChange: |-
+                                      =Set(varRunDraft, Patch(varRunDraft, {Arrive: With({h: Trim(txtStopArriveHH.Text), m: Trim(txtStopArriveMM.Text)}, If(IsBlank(h) && IsBlank(m), "", h & ":" & m))}));
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     AccessibleLabel: ="Arrive time, minutes"
                                     Align: =Align.Center
                                     BorderColor: =RGBA(208, 216, 218, 1)
                                     BorderThickness: =1
                                     Color: =RGBA(31, 41, 51, 1)
-                                    Default: =If(IsBlank(ctxArrive), "", Last(Split(ctxArrive, ":")).Value)
+                                    Default: |-
+                                      =If(IsBlank(varRunDraft.Arrive), "", Last(Split(varRunDraft.Arrive, ":")).Value)
                                     Fill: =RGBA(255, 255, 255, 1)
                                     FillPortions: =0
                                     FocusedBorderColor: =RGBA(8, 144, 144, 1)
@@ -1054,9 +1114,11 @@ Screens:
                                     HoverColor: =RGBA(0, 112, 112, 1)
                                     HoverFill: =RGBA(226, 243, 242, 1)
                                     OnSelect: |-
-                                      =UpdateContext({ctxArrive: Text(Now(), "hh:mm")});
+                                      =Set(varRunDraft, Patch(varRunDraft, {Arrive: Text(Now(), "hh:mm")}));
                                       Reset(txtStopArriveHH);
-                                      Reset(txtStopArriveMM)
+                                      Reset(txtStopArriveMM);
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     PressedBorderColor: =RGBA(0, 112, 112, 1)
                                     PressedColor: =RGBA(0, 112, 112, 1)
                                     PressedFill: =RGBA(226, 243, 242, 1)
@@ -1070,6 +1132,8 @@ Screens:
                               - lblStopArriveVal:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
                                     Height: =24
                                     Text: |-
                                       =With({h: Trim(txtStopArriveHH.Text), m: Trim(txtStopArriveMM.Text)},
@@ -1081,6 +1145,8 @@ Screens:
                         - lblStopDestinationLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -1092,11 +1158,16 @@ Screens:
                         - txtStopDestination:
                             Control: Classic/TextInput@2.3.2
                             Properties:
+                              OnChange: |-
+                                =Set(varRunDraft, Patch(varRunDraft, {Dest: Self.Text}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                               Mode: =TextMode.MultiLine
                               BorderColor: =RGBA(208, 216, 218, 1)
                               BorderThickness: =1
                               Color: =RGBA(31, 41, 51, 1)
-                              Default: =If(IsBlank(ctxEdit), "", ctxEdit.Title)
+                              Default: |-
+                                =varRunDraft.Dest
                               Fill: =RGBA(255, 255, 255, 1)
                               FocusedBorderColor: =RGBA(8, 144, 144, 1)
                               FocusedBorderThickness: =2
@@ -1114,6 +1185,8 @@ Screens:
                         - lblStopCartonsLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -1125,10 +1198,15 @@ Screens:
                         - txtStopCartons:
                             Control: Classic/TextInput@2.3.2
                             Properties:
+                              OnChange: |-
+                                =Set(varRunDraft, Patch(varRunDraft, {Ctns: Self.Text}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                               BorderColor: =RGBA(208, 216, 218, 1)
                               BorderThickness: =1
                               Color: =RGBA(31, 41, 51, 1)
-                              Default: =If(IsBlank(ctxEdit), "", Text(ctxEdit.NoofCtns))
+                              Default: |-
+                                =varRunDraft.Ctns
                               Fill: =RGBA(255, 255, 255, 1)
                               FocusedBorderColor: =RGBA(8, 144, 144, 1)
                               FocusedBorderThickness: =2
@@ -1147,6 +1225,8 @@ Screens:
                         - lblStopInvoicesLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -1158,10 +1238,15 @@ Screens:
                         - txtStopInvoices:
                             Control: Classic/TextInput@2.3.2
                             Properties:
+                              OnChange: |-
+                                =Set(varRunDraft, Patch(varRunDraft, {StopInv: Self.Text}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                               BorderColor: =RGBA(208, 216, 218, 1)
                               BorderThickness: =1
                               Color: =RGBA(31, 41, 51, 1)
-                              Default: =If(IsBlank(ctxEdit) || IsBlank(ctxEdit.NoofInvoices), "", Text(ctxEdit.NoofInvoices))
+                              Default: |-
+                                =varRunDraft.StopInv
                               Fill: =RGBA(255, 255, 255, 1)
                               FocusedBorderColor: =RGBA(8, 144, 144, 1)
                               FocusedBorderThickness: =2
@@ -1285,6 +1370,8 @@ Screens:
                         - lblStopTruckTempLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -1296,10 +1383,15 @@ Screens:
                         - txtStopTruckTemp:
                             Control: Classic/TextInput@2.3.2
                             Properties:
+                              OnChange: |-
+                                =Set(varRunDraft, Patch(varRunDraft, {Temp: Self.Text}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                               BorderColor: =RGBA(208, 216, 218, 1)
                               BorderThickness: =1
                               Color: =RGBA(31, 41, 51, 1)
-                              Default: =If(IsBlank(ctxEdit), "", Text(ctxEdit.TruckTemp))
+                              Default: |-
+                                =varRunDraft.Temp
                               Fill: =RGBA(255, 255, 255, 1)
                               FocusedBorderColor: =RGBA(8, 144, 144, 1)
                               FocusedBorderThickness: =2
@@ -1317,6 +1409,8 @@ Screens:
                         - lblStopStartOpLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -1340,12 +1434,17 @@ Screens:
                               - txtStopStartOpHH:
                                   Control: Classic/TextInput@2.3.2
                                   Properties:
+                                    OnChange: |-
+                                      =Set(varRunDraft, Patch(varRunDraft, {StartOp: With({h: Trim(txtStopStartOpHH.Text), m: Trim(txtStopStartOpMM.Text)}, If(IsBlank(h) && IsBlank(m), "", h & ":" & m))}));
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     AccessibleLabel: ="Start op time, hours"
                                     Align: =Align.Center
                                     BorderColor: =RGBA(208, 216, 218, 1)
                                     BorderThickness: =1
                                     Color: =RGBA(31, 41, 51, 1)
-                                    Default: =If(IsBlank(ctxStartOp), "", First(Split(ctxStartOp, ":")).Value)
+                                    Default: |-
+                                      =If(IsBlank(varRunDraft.StartOp), "", First(Split(varRunDraft.StartOp, ":")).Value)
                                     Fill: =RGBA(255, 255, 255, 1)
                                     FillPortions: =0
                                     FocusedBorderColor: =RGBA(8, 144, 144, 1)
@@ -1383,12 +1482,17 @@ Screens:
                               - txtStopStartOpMM:
                                   Control: Classic/TextInput@2.3.2
                                   Properties:
+                                    OnChange: |-
+                                      =Set(varRunDraft, Patch(varRunDraft, {StartOp: With({h: Trim(txtStopStartOpHH.Text), m: Trim(txtStopStartOpMM.Text)}, If(IsBlank(h) && IsBlank(m), "", h & ":" & m))}));
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     AccessibleLabel: ="Start op time, minutes"
                                     Align: =Align.Center
                                     BorderColor: =RGBA(208, 216, 218, 1)
                                     BorderThickness: =1
                                     Color: =RGBA(31, 41, 51, 1)
-                                    Default: =If(IsBlank(ctxStartOp), "", Last(Split(ctxStartOp, ":")).Value)
+                                    Default: |-
+                                      =If(IsBlank(varRunDraft.StartOp), "", Last(Split(varRunDraft.StartOp, ":")).Value)
                                     Fill: =RGBA(255, 255, 255, 1)
                                     FillPortions: =0
                                     FocusedBorderColor: =RGBA(8, 144, 144, 1)
@@ -1427,9 +1531,11 @@ Screens:
                                     HoverColor: =RGBA(0, 112, 112, 1)
                                     HoverFill: =RGBA(226, 243, 242, 1)
                                     OnSelect: |-
-                                      =UpdateContext({ctxStartOp: Text(Now(), "hh:mm")});
+                                      =Set(varRunDraft, Patch(varRunDraft, {StartOp: Text(Now(), "hh:mm")}));
                                       Reset(txtStopStartOpHH);
-                                      Reset(txtStopStartOpMM)
+                                      Reset(txtStopStartOpMM);
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     PressedBorderColor: =RGBA(0, 112, 112, 1)
                                     PressedColor: =RGBA(0, 112, 112, 1)
                                     PressedFill: =RGBA(226, 243, 242, 1)
@@ -1443,6 +1549,8 @@ Screens:
                               - lblStopStartOpVal:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
                                     Height: =24
                                     Text: |-
                                       =With({h: Trim(txtStopStartOpHH.Text), m: Trim(txtStopStartOpMM.Text)},
@@ -1454,6 +1562,8 @@ Screens:
                         - lblStopCompleteOpLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -1477,12 +1587,17 @@ Screens:
                               - txtStopCompleteOpHH:
                                   Control: Classic/TextInput@2.3.2
                                   Properties:
+                                    OnChange: |-
+                                      =Set(varRunDraft, Patch(varRunDraft, {CompleteOp: With({h: Trim(txtStopCompleteOpHH.Text), m: Trim(txtStopCompleteOpMM.Text)}, If(IsBlank(h) && IsBlank(m), "", h & ":" & m))}));
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     AccessibleLabel: ="Complete op time, hours"
                                     Align: =Align.Center
                                     BorderColor: =RGBA(208, 216, 218, 1)
                                     BorderThickness: =1
                                     Color: =RGBA(31, 41, 51, 1)
-                                    Default: =If(IsBlank(ctxCompleteOp), "", First(Split(ctxCompleteOp, ":")).Value)
+                                    Default: |-
+                                      =If(IsBlank(varRunDraft.CompleteOp), "", First(Split(varRunDraft.CompleteOp, ":")).Value)
                                     Fill: =RGBA(255, 255, 255, 1)
                                     FillPortions: =0
                                     FocusedBorderColor: =RGBA(8, 144, 144, 1)
@@ -1520,12 +1635,17 @@ Screens:
                               - txtStopCompleteOpMM:
                                   Control: Classic/TextInput@2.3.2
                                   Properties:
+                                    OnChange: |-
+                                      =Set(varRunDraft, Patch(varRunDraft, {CompleteOp: With({h: Trim(txtStopCompleteOpHH.Text), m: Trim(txtStopCompleteOpMM.Text)}, If(IsBlank(h) && IsBlank(m), "", h & ":" & m))}));
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     AccessibleLabel: ="Complete op time, minutes"
                                     Align: =Align.Center
                                     BorderColor: =RGBA(208, 216, 218, 1)
                                     BorderThickness: =1
                                     Color: =RGBA(31, 41, 51, 1)
-                                    Default: =If(IsBlank(ctxCompleteOp), "", Last(Split(ctxCompleteOp, ":")).Value)
+                                    Default: |-
+                                      =If(IsBlank(varRunDraft.CompleteOp), "", Last(Split(varRunDraft.CompleteOp, ":")).Value)
                                     Fill: =RGBA(255, 255, 255, 1)
                                     FillPortions: =0
                                     FocusedBorderColor: =RGBA(8, 144, 144, 1)
@@ -1564,9 +1684,11 @@ Screens:
                                     HoverColor: =RGBA(0, 112, 112, 1)
                                     HoverFill: =RGBA(226, 243, 242, 1)
                                     OnSelect: |-
-                                      =UpdateContext({ctxCompleteOp: Text(Now(), "hh:mm")});
+                                      =Set(varRunDraft, Patch(varRunDraft, {CompleteOp: Text(Now(), "hh:mm")}));
                                       Reset(txtStopCompleteOpHH);
-                                      Reset(txtStopCompleteOpMM)
+                                      Reset(txtStopCompleteOpMM);
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     PressedBorderColor: =RGBA(0, 112, 112, 1)
                                     PressedColor: =RGBA(0, 112, 112, 1)
                                     PressedFill: =RGBA(226, 243, 242, 1)
@@ -1580,6 +1702,8 @@ Screens:
                               - lblStopCompleteOpVal:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
                                     Height: =24
                                     Text: |-
                                       =With({h: Trim(txtStopCompleteOpHH.Text), m: Trim(txtStopCompleteOpMM.Text)},
@@ -1630,12 +1754,17 @@ Screens:
                               - txtStopTimeOutHH:
                                   Control: Classic/TextInput@2.3.2
                                   Properties:
+                                    OnChange: |-
+                                      =Set(varRunDraft, Patch(varRunDraft, {TimeOut: With({h: Trim(txtStopTimeOutHH.Text), m: Trim(txtStopTimeOutMM.Text)}, If(IsBlank(h) && IsBlank(m), "", h & ":" & m))}));
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     AccessibleLabel: ="Time left the premises, hours"
                                     Align: =Align.Center
                                     BorderColor: =RGBA(208, 216, 218, 1)
                                     BorderThickness: =1
                                     Color: =RGBA(31, 41, 51, 1)
-                                    Default: =If(IsBlank(ctxTimeOut), "", First(Split(ctxTimeOut, ":")).Value)
+                                    Default: |-
+                                      =If(IsBlank(varRunDraft.TimeOut), "", First(Split(varRunDraft.TimeOut, ":")).Value)
                                     Fill: =RGBA(255, 255, 255, 1)
                                     FillPortions: =0
                                     FocusedBorderColor: =RGBA(8, 144, 144, 1)
@@ -1673,12 +1802,17 @@ Screens:
                               - txtStopTimeOutMM:
                                   Control: Classic/TextInput@2.3.2
                                   Properties:
+                                    OnChange: |-
+                                      =Set(varRunDraft, Patch(varRunDraft, {TimeOut: With({h: Trim(txtStopTimeOutHH.Text), m: Trim(txtStopTimeOutMM.Text)}, If(IsBlank(h) && IsBlank(m), "", h & ":" & m))}));
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     AccessibleLabel: ="Time left the premises, minutes"
                                     Align: =Align.Center
                                     BorderColor: =RGBA(208, 216, 218, 1)
                                     BorderThickness: =1
                                     Color: =RGBA(31, 41, 51, 1)
-                                    Default: =If(IsBlank(ctxTimeOut), "", Last(Split(ctxTimeOut, ":")).Value)
+                                    Default: |-
+                                      =If(IsBlank(varRunDraft.TimeOut), "", Last(Split(varRunDraft.TimeOut, ":")).Value)
                                     Fill: =RGBA(255, 255, 255, 1)
                                     FillPortions: =0
                                     FocusedBorderColor: =RGBA(8, 144, 144, 1)
@@ -1717,9 +1851,11 @@ Screens:
                                     HoverColor: =RGBA(0, 112, 112, 1)
                                     HoverFill: =RGBA(226, 243, 242, 1)
                                     OnSelect: |-
-                                      =UpdateContext({ctxTimeOut: Text(Now(), "hh:mm")});
+                                      =Set(varRunDraft, Patch(varRunDraft, {TimeOut: Text(Now(), "hh:mm")}));
                                       Reset(txtStopTimeOutHH);
-                                      Reset(txtStopTimeOutMM)
+                                      Reset(txtStopTimeOutMM);
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     PressedBorderColor: =RGBA(0, 112, 112, 1)
                                     PressedColor: =RGBA(0, 112, 112, 1)
                                     PressedFill: =RGBA(226, 243, 242, 1)
@@ -1733,6 +1869,8 @@ Screens:
                               - lblStopTimeOutVal:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
                                     Height: =24
                                     Text: |-
                                       =With({h: Trim(txtStopTimeOutHH.Text), m: Trim(txtStopTimeOutMM.Text)},
@@ -1757,10 +1895,15 @@ Screens:
                         - txtStopComments:
                             Control: Classic/TextInput@2.3.2
                             Properties:
+                              OnChange: |-
+                                =Set(varRunDraft, Patch(varRunDraft, {Cmt: Self.Text}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                               BorderColor: =RGBA(208, 216, 218, 1)
                               BorderThickness: =1
                               Color: =RGBA(31, 41, 51, 1)
-                              Default: =If(IsBlank(ctxEdit), "", ctxEdit.HSEQComments)
+                              Default: |-
+                                =varRunDraft.Cmt
                               Fill: =RGBA(255, 255, 255, 1)
                               FocusedBorderColor: =RGBA(8, 144, 144, 1)
                               FocusedBorderThickness: =2
@@ -1856,18 +1999,20 @@ Screens:
                         BorderColor: =RGBA(0, 0, 0, 0)
                         Fill: =RGBA(255, 255, 255, 1)
                         FillPortions: =0
-                        Height: =CountRows(colRunStops) * 104
+                        Height: =CountRows(colRunStops) * 124
                         Items: =Sort(colRunStops, StopOrder, SortOrder.Descending)
                         OnSelect: |-
                           =If(!IsBlank(ThisItem.ID),
                               Notify("This stop has already been sent and can't be changed. Tell your Team Leader if it's wrong.", NotificationType.Warning),
-                              UpdateContext({
-                                  ctxEdit: ThisItem,
-                                  ctxStopKey: ThisItem.LocalKey,
-                                  ctxTimeOut: ThisItem.TimeOut,
-                                  ctxArrive: ThisItem.ArriveTime,
-                                  ctxStartOp: ThisItem.StartOpTime,
-                                  ctxCompleteOp: ThisItem.CompleteOpTime});
+                              UpdateContext({ctxEdit: ThisItem, ctxStopKey: ThisItem.LocalKey});
+                              Set(varRunDraft, Patch(varRunDraft, {
+                                  EditKey: ThisItem.LocalKey, StopKey: ThisItem.LocalKey,
+                                  Arrive: Coalesce(ThisItem.ArriveTime, ""), Dest: Coalesce(ThisItem.Title, ""),
+                                  Ctns: Text(ThisItem.NoofCtns), StopInv: Text(ThisItem.NoofInvoices), Temp: Text(ThisItem.TruckTemp),
+                                  StartOp: Coalesce(ThisItem.StartOpTime, ""), CompleteOp: Coalesce(ThisItem.CompleteOpTime, ""),
+                                  TimeOut: Coalesce(ThisItem.TimeOut, ""), Cmt: Coalesce(ThisItem.HSEQComments, "")}));
+                              ClearCollect(colRunDraft, varRunDraft);
+                              IfError(SaveData(colRunDraft, "fcRunDraft"); true, false);
                               Reset(txtStopArriveHH);
                               Reset(txtStopArriveMM);
                               Reset(txtStopDestination);
@@ -1884,40 +2029,46 @@ Screens:
                         ShowScrollbar: =false
                         TemplateFill: =If(!IsBlank(ctxEdit) && ThisItem.LocalKey = ctxEdit.LocalKey, RGBA(226, 243, 242, 1), RGBA(255, 255, 255, 1))
                         TemplatePadding: =0
-                        TemplateSize: =104
+                        TemplateSize: =124
                         Visible: =ctxTab = "Stops" && CountRows(colRunStops) > 0
                       Children:
                         - lblStopTitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
+                              AutoHeight: =true
                               VerticalAlign: =VerticalAlign.Top
                               Wrap: =true
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
                               FontWeight: =FontWeight.Semibold
-                              Height: =44
+                              Height: =22
                               OnSelect: =Select(Parent)
                               PaddingLeft: =0
                               Size: =15
                               Text: ="Stop " & ThisItem.StopOrder & "  ·  " & ThisItem.Title
                               Width: =Parent.TemplateWidth - 80
                               X: =16
-                              Y: =10
+                              Y: =(Parent.TemplateHeight - Self.Height - 4 - lblStopDetail.Height) / 2
                         - lblStopDetail:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
+                              AutoHeight: =true
                               VerticalAlign: =VerticalAlign.Top
                               Wrap: =true
                               Color: =RGBA(96, 108, 118, 1)
                               Font: =Font.'Segoe UI'
-                              Height: =40
+                              Height: =18
                               OnSelect: =Select(Parent)
                               PaddingLeft: =0
                               Size: =12
                               Text: ="Arrived " & Coalesce(ThisItem.ArriveTime, "–") & "  ·  " & Coalesce(Text(ThisItem.NoofCtns), "0") & " ctns  ·  " & If(IsBlank(ThisItem.NoofInvoices), "", "  ·  " & ThisItem.NoofInvoices & " inv") & "  ·  " & ThisItem.TruckTemp & " °C" & If(IsBlank(ThisItem.Duration), "", "  ·  " & ThisItem.Duration & " min") & If(IsBlank(ThisItem.ID), "", "  ·  sent")
                               Width: =Parent.TemplateWidth - 80
                               X: =16
-                              Y: =56
+                              Y: =lblStopTitle.Y + lblStopTitle.Height + 4
                         - icoStopEdit:
                             Control: Classic/Icon@2.5.0
                             Properties:
@@ -1933,7 +2084,7 @@ Screens:
                               Tooltip: ="Change stop"
                               Width: =48
                               X: =Parent.TemplateWidth - 60
-                              Y: =28
+                              Y: =(Parent.TemplateHeight - 48) / 2
                         - recStopSeparator:
                             Control: Rectangle@2.3.0
                             Properties:
@@ -1969,6 +2120,8 @@ Screens:
                         - lblEndSummaryHeading:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(0, 112, 112, 1)
                               Font: =Font.'Segoe UI'
@@ -2016,6 +2169,8 @@ Screens:
                         - lblEndBackHeading:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(0, 112, 112, 1)
                               Font: =Font.'Segoe UI'
@@ -2027,6 +2182,8 @@ Screens:
                         - lblEndReturnedLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -2050,12 +2207,17 @@ Screens:
                               - txtEndReturnedHH:
                                   Control: Classic/TextInput@2.3.2
                                   Properties:
+                                    OnChange: |-
+                                      =Set(varRunDraft, Patch(varRunDraft, {Returned: With({h: Trim(txtEndReturnedHH.Text), m: Trim(txtEndReturnedMM.Text)}, If(IsBlank(h) && IsBlank(m), "", h & ":" & m))}));
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     AccessibleLabel: ="Time truck returned, hours"
                                     Align: =Align.Center
                                     BorderColor: =RGBA(208, 216, 218, 1)
                                     BorderThickness: =1
                                     Color: =RGBA(31, 41, 51, 1)
-                                    Default: =If(IsBlank(ctxReturned), "", First(Split(ctxReturned, ":")).Value)
+                                    Default: |-
+                                      =If(IsBlank(varRunDraft.Returned), "", First(Split(varRunDraft.Returned, ":")).Value)
                                     Fill: =RGBA(255, 255, 255, 1)
                                     FillPortions: =0
                                     FocusedBorderColor: =RGBA(8, 144, 144, 1)
@@ -2093,12 +2255,17 @@ Screens:
                               - txtEndReturnedMM:
                                   Control: Classic/TextInput@2.3.2
                                   Properties:
+                                    OnChange: |-
+                                      =Set(varRunDraft, Patch(varRunDraft, {Returned: With({h: Trim(txtEndReturnedHH.Text), m: Trim(txtEndReturnedMM.Text)}, If(IsBlank(h) && IsBlank(m), "", h & ":" & m))}));
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     AccessibleLabel: ="Time truck returned, minutes"
                                     Align: =Align.Center
                                     BorderColor: =RGBA(208, 216, 218, 1)
                                     BorderThickness: =1
                                     Color: =RGBA(31, 41, 51, 1)
-                                    Default: =If(IsBlank(ctxReturned), "", Last(Split(ctxReturned, ":")).Value)
+                                    Default: |-
+                                      =If(IsBlank(varRunDraft.Returned), "", Last(Split(varRunDraft.Returned, ":")).Value)
                                     Fill: =RGBA(255, 255, 255, 1)
                                     FillPortions: =0
                                     FocusedBorderColor: =RGBA(8, 144, 144, 1)
@@ -2137,9 +2304,11 @@ Screens:
                                     HoverColor: =RGBA(0, 112, 112, 1)
                                     HoverFill: =RGBA(226, 243, 242, 1)
                                     OnSelect: |-
-                                      =UpdateContext({ctxReturned: Text(Now(), "hh:mm")});
+                                      =Set(varRunDraft, Patch(varRunDraft, {Returned: Text(Now(), "hh:mm")}));
                                       Reset(txtEndReturnedHH);
-                                      Reset(txtEndReturnedMM)
+                                      Reset(txtEndReturnedMM);
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     PressedBorderColor: =RGBA(0, 112, 112, 1)
                                     PressedColor: =RGBA(0, 112, 112, 1)
                                     PressedFill: =RGBA(226, 243, 242, 1)
@@ -2153,6 +2322,8 @@ Screens:
                               - lblEndReturnedVal:
                                   Control: Label@2.5.1
                                   Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
                                     Height: =24
                                     Text: |-
                                       =With({h: Trim(txtEndReturnedHH.Text), m: Trim(txtEndReturnedMM.Text)},
@@ -2164,6 +2335,8 @@ Screens:
                         - lblEndMileageLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -2175,10 +2348,15 @@ Screens:
                         - txtEndMileage:
                             Control: Classic/TextInput@2.3.2
                             Properties:
+                              OnChange: |-
+                                =Set(varRunDraft, Patch(varRunDraft, {EndMileage: Self.Text}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                               BorderColor: =RGBA(208, 216, 218, 1)
                               BorderThickness: =1
                               Color: =RGBA(31, 41, 51, 1)
-                              Default: =If(IsBlank(varRunSheet.EndMileage), "", Text(varRunSheet.EndMileage))
+                              Default: |-
+                                =varRunDraft.EndMileage
                               Fill: =RGBA(255, 255, 255, 1)
                               FocusedBorderColor: =RGBA(8, 144, 144, 1)
                               FocusedBorderThickness: =2
@@ -2211,6 +2389,8 @@ Screens:
                         - lblEndPlugInTempLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -2223,10 +2403,15 @@ Screens:
                         - txtEndPlugInTemp:
                             Control: Classic/TextInput@2.3.2
                             Properties:
+                              OnChange: |-
+                                =Set(varRunDraft, Patch(varRunDraft, {PlugIn: Self.Text}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                               BorderColor: =RGBA(208, 216, 218, 1)
                               BorderThickness: =1
                               Color: =RGBA(31, 41, 51, 1)
-                              Default: =If(IsBlank(varRunSheet.PlugInTemp), "", Text(varRunSheet.PlugInTemp))
+                              Default: |-
+                                =varRunDraft.PlugIn
                               Fill: =RGBA(255, 255, 255, 1)
                               FocusedBorderColor: =RGBA(8, 144, 144, 1)
                               FocusedBorderThickness: =2
@@ -2245,6 +2430,8 @@ Screens:
                         - lblEndAnalogTempLabel:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
@@ -2256,10 +2443,15 @@ Screens:
                         - txtEndAnalogTemp:
                             Control: Classic/TextInput@2.3.2
                             Properties:
+                              OnChange: |-
+                                =Set(varRunDraft, Patch(varRunDraft, {Analog: Self.Text}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                               BorderColor: =RGBA(208, 216, 218, 1)
                               BorderThickness: =1
                               Color: =RGBA(31, 41, 51, 1)
-                              Default: =If(IsBlank(varRunSheet.AnalogTemp), "", Text(varRunSheet.AnalogTemp))
+                              Default: |-
+                                =varRunDraft.Analog
                               Fill: =RGBA(255, 255, 255, 1)
                               FocusedBorderColor: =RGBA(8, 144, 144, 1)
                               FocusedBorderThickness: =2
@@ -2290,10 +2482,15 @@ Screens:
                         - txtEndBalanceQty:
                             Control: Classic/TextInput@2.3.2
                             Properties:
+                              OnChange: |-
+                                =Set(varRunDraft, Patch(varRunDraft, {BalanceQty: Self.Text}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                               BorderColor: =RGBA(208, 216, 218, 1)
                               BorderThickness: =1
                               Color: =RGBA(31, 41, 51, 1)
-                              Default: =If(IsBlank(varRunSheet.BalanceQty), "", Text(varRunSheet.BalanceQty))
+                              Default: |-
+                                =varRunDraft.BalanceQty
                               Fill: =RGBA(255, 255, 255, 1)
                               FocusedBorderColor: =RGBA(8, 144, 144, 1)
                               FocusedBorderThickness: =2
@@ -2354,7 +2551,10 @@ Screens:
                                     HoverColor: =If(ctxInvBalanced = true, RGBA(255, 255, 255, 1), RGBA(0, 112, 112, 1))
                                     HoverFill: =If(ctxInvBalanced = true, RGBA(0, 112, 112, 1), RGBA(226, 243, 242, 1))
                                     OnSelect: |-
-                                      =UpdateContext({ctxInvBalanced: true})
+                                      =UpdateContext({ctxInvBalanced: true});
+                                      Set(varRunDraft, Patch(varRunDraft, {InvBalanced: "Yes"}));
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     PressedBorderColor: =RGBA(0, 112, 112, 1)
                                     PressedColor: =RGBA(255, 255, 255, 1)
                                     PressedFill: =RGBA(0, 112, 112, 1)
@@ -2384,7 +2584,10 @@ Screens:
                                     HoverColor: =If(ctxInvBalanced = false, RGBA(255, 255, 255, 1), RGBA(0, 112, 112, 1))
                                     HoverFill: =If(ctxInvBalanced = false, RGBA(0, 112, 112, 1), RGBA(226, 243, 242, 1))
                                     OnSelect: |-
-                                      =UpdateContext({ctxInvBalanced: false})
+                                      =UpdateContext({ctxInvBalanced: false});
+                                      Set(varRunDraft, Patch(varRunDraft, {InvBalanced: "No"}));
+                                      ClearCollect(colRunDraft, varRunDraft);
+                                      IfError(SaveData(colRunDraft, "fcRunDraft"); true, false)
                                     PressedBorderColor: =RGBA(0, 112, 112, 1)
                                     PressedColor: =RGBA(255, 255, 255, 1)
                                     PressedFill: =RGBA(0, 112, 112, 1)
@@ -2420,6 +2623,8 @@ Screens:
                         - lblEndRemindersHeading:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(0, 112, 112, 1)
                               Font: =Font.'Segoe UI'
@@ -2535,8 +2740,11 @@ Screens:
                           Set(varTruck, varRunSheet.Title);
                           ClearCollect(colLocalRun, varRunSheet);
                           IfError(SaveData(colLocalRun, "fcRunHeader"); true, false);
-                          Notify(If(ctxNewRun, "Run started. Add your first stop.", "Trip details saved.") & " It stays on this phone until you submit.", NotificationType.Success);
+                          Set(varToast, {Kind: "Success", Msg: If(ctxNewRun, "Run started. Add your first stop.", "Trip details saved.") & " It stays on this phone until you submit.", Detail: "", Id: Text(Now(), "hhmmssfff")});
                           UpdateContext({ctxTab: "Stops"});
+                          Set(varRunDraft, Patch(varRunDraft, {RunKey: varRunSheet.LocalKey, Tab: "Stops"}));
+                          ClearCollect(colRunDraft, varRunDraft);
+                          IfError(SaveData(colRunDraft, "fcRunDraft"); true, false);
                           Select(btnRunSync)
                         PressedBorderColor: =RGBA(0, 0, 0, 0)
                         PressedColor: =RGBA(255, 255, 255, 1)
@@ -2569,8 +2777,11 @@ Screens:
                         HoverColor: =RGBA(0, 112, 112, 1)
                         HoverFill: =RGBA(226, 243, 242, 1)
                         OnSelect: |-
-                          =UpdateContext({ctxEdit: Blank(), ctxTimeOut: "", ctxArrive: "", ctxStartOp: "", ctxCompleteOp: ""});
+                          =UpdateContext({ctxEdit: Blank()});
                           UpdateContext({ctxStopKey: With({o: First(Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !(StopKey in colRunStops.LocalKey)))}, Coalesce(o.StopKey, Text(GUID())))});
+                          Set(varRunDraft, Patch(varRunDraft, {EditKey: "", StopKey: ctxStopKey, Arrive: "", Dest: "", Ctns: "", StopInv: "", Temp: "", StartOp: "", CompleteOp: "", TimeOut: "", Cmt: ""}));
+                          ClearCollect(colRunDraft, varRunDraft);
+                          IfError(SaveData(colRunDraft, "fcRunDraft"); true, false);
                           Reset(txtStopArriveHH);
                           Reset(txtStopArriveMM);
                           Reset(txtStopDestination);
@@ -2643,9 +2854,12 @@ Screens:
                               RemoveIf(colInvoicePhotos, RunKey = varRunSheet.LocalKey && StopKey = rec.LocalKey && Slot > rec.NoofInvoices);
                               IfError(SaveData(colRunStops, "fcRunStops"); true, false);
                               IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); true, false);
-                              Notify("Stop " & rec.StopOrder & If(Connection.Connected, " saved", " saved on this phone"), NotificationType.Success));
-                          UpdateContext({ctxEdit: Blank(), ctxTimeOut: "", ctxArrive: "", ctxStartOp: "", ctxCompleteOp: ""});
+                              Set(varToast, {Kind: "Success", Msg: "Stop " & rec.StopOrder & If(Connection.Connected, " saved", " saved on this phone"), Detail: "", Id: Text(Now(), "hhmmssfff")}));
+                          UpdateContext({ctxEdit: Blank()});
                           UpdateContext({ctxStopKey: With({o: First(Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !(StopKey in colRunStops.LocalKey)))}, Coalesce(o.StopKey, Text(GUID())))});
+                          Set(varRunDraft, Patch(varRunDraft, {EditKey: "", StopKey: ctxStopKey, Arrive: "", Dest: "", Ctns: "", StopInv: "", Temp: "", StartOp: "", CompleteOp: "", TimeOut: "", Cmt: ""}));
+                          ClearCollect(colRunDraft, varRunDraft);
+                          IfError(SaveData(colRunDraft, "fcRunDraft"); true, false);
                           Reset(txtStopArriveHH);
                           Reset(txtStopArriveMM);
                           Reset(txtStopDestination);
@@ -2710,12 +2924,27 @@ Screens:
                               BalanceQty: Value(txtEndBalanceQty.Text),
                               InvoiceBalanced: ctxInvBalanced,
                               PendingSubmit: true}));
-                          ClearCollect(colLocalRun, varRunSheet);
-                          IfError(SaveData(colLocalRun, "fcRunHeader"); true, false);
-                          If(Connection.Connected,
-                              UpdateContext({ctxSubmitting: true});
-                              Select(btnRunSync),
-                              Notify("You're offline. The run sheet is saved on this phone. Tap Upload now when you have signal.", NotificationType.Warning, 0))
+                          // The run joins the upload queue (fcRunQueue / fcQueueStops); scrHome uploads it in the background, so the
+                          // driver can start the next run straight away (2 Dec 2026). Photos of a stop that was never saved are dropped.
+                          RemoveIf(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !(StopKey in colRunStops.LocalKey));
+                          Collect(colRunQueue, varRunSheet);
+                          ForAll(colRunStops As s,
+                              Collect(colQueueStops, {RunKey: varRunSheet.LocalKey, LocalKey: s.LocalKey, ID: s.ID, Synced: s.Synced, Title: s.Title,
+                                  StopOrder: s.StopOrder, TimeOut: s.TimeOut, NoofCtns: s.NoofCtns, NoofInvoices: s.NoofInvoices, ArriveTime: s.ArriveTime,
+                                  TruckTemp: s.TruckTemp, StartOpTime: s.StartOpTime, CompleteOpTime: s.CompleteOpTime, Duration: s.Duration,
+                                  HSEQComments: s.HSEQComments}));
+                          If(IfError(SaveData(colRunQueue, "fcRunQueue"); SaveData(colQueueStops, "fcQueueStops"); SaveData(colInvoicePhotos, "fcRunPhotos"); true, false),
+                              Set(varRunSheet, Blank());
+                              Clear(colRunStops);
+                              Clear(colLocalRun);
+                              Clear(colRunDraft);
+                              IfError(SaveData(colLocalRun, "fcRunHeader"); SaveData(colRunStops, "fcRunStops"); SaveData(colRunDraft, "fcRunDraft"); true, false);
+                              Set(varToast, {Kind: "Success", Msg: If(Connection.Connected, "Run sheet submitted. It's uploading now, and you can start your next run.", "Run sheet submitted and saved on this phone. It uploads when you have signal."), Detail: "", Id: Text(Now(), "hhmmssfff")});
+                              Navigate(scrHome),
+                              RemoveIf(colQueueStops, RunKey = varRunSheet.LocalKey);
+                              RemoveIf(colRunQueue, LocalKey = varRunSheet.LocalKey);
+                              Set(varRunSheet, Patch(varRunSheet, {PendingSubmit: false}));
+                              Set(varToast, {Kind: "Error", Msg: "This phone is out of space, so the run sheet couldn't be submitted. Free up some space and tap Submit again.", Detail: "", Id: Text(Now(), "hhmmssfff")}))
                         PressedBorderColor: =RGBA(0, 0, 0, 0)
                         PressedColor: =RGBA(255, 255, 255, 1)
                         PressedFill: =RGBA(0, 112, 112, 1)
@@ -2749,6 +2978,8 @@ Screens:
             - lblRunInvCamTitle:
                 Control: Label@2.5.1
                 Properties:
+                  PaddingBottom: =0
+                  PaddingTop: =0
                   BorderStyle: =BorderStyle.None
                   Color: =RGBA(255, 255, 255, 1)
                   FillPortions: =0
@@ -3011,7 +3242,7 @@ Screens:
                 Variant: AutoLayout
                 Properties:
                   Fill: =RGBA(255, 255, 255, 1)
-                  Height: =196
+                  Height: =40 + 56 + 20 + lblRunBusyTitle.Height + lblRunBusySub.Height + 8
                   LayoutAlignItems: =LayoutAlignItems.Center
                   LayoutDirection: =LayoutDirection.Vertical
                   LayoutGap: =10
@@ -3039,6 +3270,10 @@ Screens:
                   - lblRunBusyTitle:
                       Control: Label@2.5.1
                       Properties:
+                        PaddingBottom: =0
+                        PaddingTop: =0
+                        Wrap: =true
+                        AutoHeight: =true
                         Align: =Align.Center
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(0, 112, 112, 1)
@@ -3052,6 +3287,9 @@ Screens:
                   - lblRunBusySub:
                       Control: Label@2.5.1
                       Properties:
+                        PaddingBottom: =0
+                        PaddingTop: =0
+                        AutoHeight: =true
                         Align: =Align.Center
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(96, 108, 118, 1)
@@ -3062,3 +3300,100 @@ Screens:
                         Text: ="Please wait and keep the app open."
                         Width: =Parent.Width - 40
                         Wrap: =true
+      - conRunSheetToast:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            BorderColor: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(8, 144, 144, 1))
+            BorderThickness: =2
+            DropShadow: =DropShadow.Bold
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =Max(64, conRunSheetToastText.Height + 20)
+            LayoutAlignItems: =LayoutAlignItems.Center
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutGap: =10
+            PaddingBottom: =8
+            PaddingLeft: =14
+            PaddingRight: =4
+            PaddingTop: =8
+            RadiusBottomLeft: =14
+            RadiusBottomRight: =14
+            RadiusTopLeft: =14
+            RadiusTopRight: =14
+            Visible: =!IsBlank(varToast)
+            Width: =Min(Parent.Width - 32, 420)
+            X: =(Parent.Width - Self.Width) / 2
+            Y: =96
+          Children:
+            - icoRunSheetToastKind:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  Color: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(46, 160, 67, 1))
+                  Height: =32
+                  Icon: =If(varToast.Kind = "Error", Icon.Error, Icon.CheckBadge)
+                  Width: =32
+            - conRunSheetToastText:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =1
+                  Height: =lblRunSheetToastMsg.Height + If(lblRunSheetToastDetail.Visible, lblRunSheetToastDetail.Height, 0)
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutGap: =0
+                  LayoutMinHeight: =16
+                  LayoutMinWidth: =0
+                Children:
+                  - lblRunSheetToastMsg:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(31, 41, 51, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =28
+                        PaddingBottom: =2
+                        PaddingLeft: =0
+                        PaddingTop: =2
+                        Size: =14
+                        Text: =varToast.Msg
+                        Wrap: =true
+                  - lblRunSheetToastDetail:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(96, 108, 118, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =20
+                        PaddingBottom: =2
+                        PaddingLeft: =0
+                        PaddingTop: =0
+                        Size: =11
+                        Text: |-
+                          ="Details: " & varToast.Detail
+                        Visible: =!IsBlank(varToast.Detail)
+                        Wrap: =true
+            - icoRunSheetToastClose:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  AccessibleLabel: ="Close"
+                  Color: =RGBA(96, 108, 118, 1)
+                  Height: =48
+                  Icon: =Icon.Cancel
+                  OnSelect: =Set(varToast, Blank())
+                  PaddingBottom: =14
+                  PaddingLeft: =14
+                  PaddingRight: =14
+                  PaddingTop: =14
+                  Tooltip: ="Close"
+                  Width: =48
+      - tmrRunSheetToast:
+          Control: Timer@2.1.0
+          Properties:
+            AutoStart: =false
+            Duration: =If(varToast.Kind = "Error", 6000, 3000)
+            OnTimerEnd: =Set(varToast, Blank())
+            Repeat: =false
+            Start: =!IsBlank(varToast)
+            Visible: =false

@@ -426,11 +426,12 @@ class Builder:
 
     def add_heading(self, key, title, visible=None):
         k = key[0].upper() + key[1:]
-        props = [('BorderColor', LINE), ('DisplayName', fx_str(title)), ('Height', '60'),
+        props = [('BorderColor', LINE), ('DisplayName', fx_str(title)), ('Height', f'Max(60, lblSec{k}.Height + 16)'),
                  ('Visible', self.page_vis(visible))]
         props += [('Width', 'Parent.Width'), ('WidthFit', 'true'), ('X', '0'), ('Y', str(self.take_row()))]
         lbl = control(f'lblSec{k}', 'Label@2.5.1', [
-            ('Wrap', 'true'), ('Align', 'Align.Left'), ('Fill', TEAL), ('PaddingLeft', '16'),
+            ('AutoHeight', 'true'), ('Wrap', 'true'), ('Align', 'Align.Left'), ('Fill', TEAL), ('PaddingLeft', '16'),
+            ('PaddingTop', '8'), ('PaddingBottom', '8'),
             ('BorderColor', CLEAR), ('BorderStyle', 'BorderStyle.None'), ('BorderThickness', '2'),
             ('Color', WHITE), ('DisabledBorderColor', CLEAR), ('DisabledColor', 'RGBA(161, 159, 157, 1)'),
             ('FocusedBorderThickness', '4'), ('Font', "Font.'Segoe UI'"), ('FontWeight', 'FontWeight.Bold'),
@@ -943,9 +944,9 @@ class Builder:
             '            field_55: Coalesce(DataCardValue4.SelectedDate, Today())',
             '        });',
             *patches,
-            '        Notify("Sign-off saved", NotificationType.Success);',
+            '        Set(varToast, {Kind: "Success", Msg: "Sign-off saved", Detail: "", Id: Text(Now(), "hhmmssfff")});',
             '        Navigate(scrReview),',
-            '        Notify("Sign-off not saved: " & FirstError.Message, NotificationType.Error, 0)))',
+            '        Set(varToast, {Kind: "Error", Msg: "Couldn\'t save the sign-off. Check your signal and tap Save sign-off again.", Detail: FirstError.Message, Id: Text(Now(), "hhmmssfff")})))',
         ])
 
     def render(self):
@@ -968,6 +969,7 @@ class Builder:
             '    UpdateContext({ctxSec: goKey, ctxPage: LookUp(colPages, SecKey = goKey).PageNo}))'))
         out += footer.rstrip('\n').split('\n')
         out += T_BUSY.rstrip('\n').split('\n')
+        out += T_TOAST.rstrip('\n').split('\n')
         return '\n'.join(out) + '\n'
 
 
@@ -1031,6 +1033,8 @@ T_CHROME = r'''    Children:
                   - lblPreTripTitle:
                       Control: Label@2.5.1
                       Properties:
+                        PaddingBottom: =0
+                        PaddingTop: =0
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(0, 112, 112, 1)
                         Font: =Font.'Segoe UI'
@@ -1042,6 +1046,8 @@ T_CHROME = r'''    Children:
                   - lblPreTripSubtitle:
                       Control: Label@2.5.1
                       Properties:
+                        PaddingBottom: =0
+                        PaddingTop: =0
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(96, 108, 118, 1)
                         Font: =Font.'Segoe UI'
@@ -1108,10 +1114,10 @@ T_CHROME = r'''    Children:
             NumberOfColumns: =1
             OnFailure: |-
               =UpdateContext({ctxSubmitting: false});
-              Notify("Not saved: " & frmPreTrip.Error, NotificationType.Error, 0)
+              Set(varToast, {Kind: "Error", Msg: "Couldn't save the checklist. Your answers are kept on this phone. Check your signal and tap Submit again.", Detail: frmPreTrip.Error, Id: Text(Now(), "hhmmssfff")})
             OnSuccess: |-
               =If(varReviewing,
-                  Notify("Sign-off saved", NotificationType.Success);
+                  Set(varToast, {Kind: "Success", Msg: "Sign-off saved", Detail: "", Id: Text(Now(), "hhmmssfff")});
                   Navigate(scrReview),
                   With({recId: frmPreTrip.LastSubmit.ID,
                         defects: Filter(
@@ -1129,7 +1135,7 @@ T_CHROME = r'''    Children:
                           Type: Coalesce(ThisRecord.Type, "Photo"), Item: Coalesce(ThisRecord.Item, ThisRecord.Type, "Photo"),
                           Img: ThisRecord.Img}));
                       IfError(SaveData(colPendingDefects, "fcCheckRetry"); SaveData(colPendingPhotos, "fcCheckRetryPhotos"); true, false);
-                      Notify(If(IsEmpty(colPendingPhotos), "Checklist saved", "Checklist saved. Photos are uploading in the background, you can carry on."), NotificationType.Success));
+                      Set(varToast, {Kind: "Success", Msg: If(IsEmpty(colPendingPhotos), "Checklist saved", "Checklist saved. Photos are uploading in the background, you can carry on."), Detail: "", Id: Text(Now(), "hhmmssfff")}));
                   Clear(colPhotos);
                   Clear(colDraft);
                   IfError(SaveData(colDraft, "fcCheckDraft"); SaveData(colPhotos, "fcCheckPhotos"); true, false);
@@ -1166,7 +1172,7 @@ T_BUSY = r'''      - conPreTripBusy:
                 Variant: AutoLayout
                 Properties:
                   Fill: =RGBA(255, 255, 255, 1)
-                  Height: =196
+                  Height: =40 + 56 + 20 + lblPreTripBusyTitle.Height + lblPreTripBusySub.Height + 8
                   LayoutAlignItems: =LayoutAlignItems.Center
                   LayoutDirection: =LayoutDirection.Vertical
                   LayoutGap: =10
@@ -1194,6 +1200,10 @@ T_BUSY = r'''      - conPreTripBusy:
                   - lblPreTripBusyTitle:
                       Control: Label@2.5.1
                       Properties:
+                        PaddingBottom: =0
+                        PaddingTop: =0
+                        Wrap: =true
+                        AutoHeight: =true
                         Align: =Align.Center
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(0, 112, 112, 1)
@@ -1207,6 +1217,9 @@ T_BUSY = r'''      - conPreTripBusy:
                   - lblPreTripBusySub:
                       Control: Label@2.5.1
                       Properties:
+                        PaddingBottom: =0
+                        PaddingTop: =0
+                        AutoHeight: =true
                         Align: =Align.Center
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(96, 108, 118, 1)
@@ -1217,6 +1230,106 @@ T_BUSY = r'''      - conPreTripBusy:
                         Text: ="Please wait and keep the app open."
                         Width: =Parent.Width - 40
                         Wrap: =true
+'''
+
+# Success / error alert (varToast), the same on every screen (2 Dec 2026)
+T_TOAST = r'''      - conPreTripToast:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            BorderColor: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(8, 144, 144, 1))
+            BorderThickness: =2
+            DropShadow: =DropShadow.Bold
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =Max(64, conPreTripToastText.Height + 20)
+            LayoutAlignItems: =LayoutAlignItems.Center
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutGap: =10
+            PaddingBottom: =8
+            PaddingLeft: =14
+            PaddingRight: =4
+            PaddingTop: =8
+            RadiusBottomLeft: =14
+            RadiusBottomRight: =14
+            RadiusTopLeft: =14
+            RadiusTopRight: =14
+            Visible: =!IsBlank(varToast)
+            Width: =Min(Parent.Width - 32, 420)
+            X: =(Parent.Width - Self.Width) / 2
+            Y: =96
+          Children:
+            - icoPreTripToastKind:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  Color: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(46, 160, 67, 1))
+                  Height: =32
+                  Icon: =If(varToast.Kind = "Error", Icon.Error, Icon.CheckBadge)
+                  Width: =32
+            - conPreTripToastText:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =1
+                  Height: =lblPreTripToastMsg.Height + If(lblPreTripToastDetail.Visible, lblPreTripToastDetail.Height, 0)
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutGap: =0
+                  LayoutMinHeight: =16
+                  LayoutMinWidth: =0
+                Children:
+                  - lblPreTripToastMsg:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(31, 41, 51, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =28
+                        PaddingBottom: =2
+                        PaddingLeft: =0
+                        PaddingTop: =2
+                        Size: =14
+                        Text: =varToast.Msg
+                        Wrap: =true
+                  - lblPreTripToastDetail:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(96, 108, 118, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =20
+                        PaddingBottom: =2
+                        PaddingLeft: =0
+                        PaddingTop: =0
+                        Size: =11
+                        Text: |-
+                          ="Details: " & varToast.Detail
+                        Visible: =!IsBlank(varToast.Detail)
+                        Wrap: =true
+            - icoPreTripToastClose:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  AccessibleLabel: ="Close"
+                  Color: =RGBA(96, 108, 118, 1)
+                  Height: =48
+                  Icon: =Icon.Cancel
+                  OnSelect: =Set(varToast, Blank())
+                  PaddingBottom: =14
+                  PaddingLeft: =14
+                  PaddingRight: =14
+                  PaddingTop: =14
+                  Tooltip: ="Close"
+                  Width: =48
+      - tmrPreTripToast:
+          Control: Timer@2.1.0
+          Properties:
+            AutoStart: =false
+            Duration: =If(varToast.Kind = "Error", 6000, 3000)
+            OnTimerEnd: =Set(varToast, Blank())
+            Repeat: =false
+            Start: =!IsBlank(varToast)
+            Visible: =false
 '''
 
 T_TRUCKNO = r'''            - crdTruckNo:

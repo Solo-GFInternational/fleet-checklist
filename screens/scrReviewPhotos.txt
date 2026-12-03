@@ -80,6 +80,8 @@ Screens:
                         - lblRevPhotosTitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(0, 112, 112, 1)
                               Font: =Font.'Segoe UI'
@@ -91,6 +93,8 @@ Screens:
                         - lblRevPhotosSubtitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(96, 108, 118, 1)
                               Font: =Font.'Segoe UI'
@@ -211,6 +215,8 @@ Screens:
                         - lblRevPhotoItem:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =2
+                              PaddingTop: =2
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
                               FontWeight: =FontWeight.Semibold
@@ -306,6 +312,8 @@ Screens:
             - lblRevPhotoBigWhen:
                 Control: Label@2.5.1
                 Properties:
+                  PaddingBottom: =0
+                  PaddingTop: =0
                   BorderStyle: =BorderStyle.None
                   Color: =RGBA(208, 216, 218, 1)
                   FillPortions: =0

@@ -238,7 +238,7 @@
         ],
         [
           "p",
-          "Review and sign-off: only Reviewers and Admins see this button."
+          "Review and sign-off: only Reviewers and Admins see this button. A number such as (4 waiting) shows how many checklists, run sheets and declarations still need you."
         ],
         [
           "p",
@@ -258,7 +258,19 @@
         ],
         [
           "p",
-          "\"Your run sheet is saved on this phone but not submitted yet\": open Run sheet when you have signal and tap Upload now."
+          "\"1 run sheet is waiting to upload\": it sends by itself when you have signal. To try straight away, tap Upload now in that box. You can start your next run meanwhile."
+        ],
+        [
+          "p",
+          "\"Last upload 9:42 am\": the last time something from your run sheet was sent."
+        ],
+        [
+          "p",
+          "\"Couldn't upload stop 3\" (or a trip or invoice photo): check your signal and tap Upload now. The small grey Details line is for the office if it keeps happening."
+        ],
+        [
+          "p",
+          "At the bottom of the Home screen is the app version, for example \"App version 2 Dec 2026\". Tell the office this if something looks wrong."
         ]
       ]
     },
@@ -873,11 +885,11 @@
         ],
         [
           "p",
-          "With signal, the run sheet is sent straight away. You see \"Run sheet submitted. Thank you.\" and go back to the Home screen."
+          "You go back to the Home screen straight away, and the run sheet uploads in the background. A box on the Home screen shows it until everything is sent, then you see \"Run sheet uploaded. Thank you.\" You can start your next run while it uploads."
         ],
         [
-          "warn",
-          "Fill in this tab and tap Submit in one go. If you leave the run sheet before you tap Submit, what you typed on this tab is lost."
+          "tip",
+          "Everything you type is saved on your phone as soon as you move to the next box or tap Now. If the app closes, open Run sheet again and you carry on where you left off."
         ],
         [
           "tip",
@@ -896,7 +908,7 @@
         ],
         [
           "p",
-          "If you tap Submit with no signal, the app tells you the run sheet is saved on the phone. A yellow box at the top of the run sheet says \"Your run sheet hasn't been sent yet. Tap Upload now.\""
+          "If you tap Submit with no signal, the run sheet waits on your phone. The Home screen says \"1 run sheet is waiting to upload\" with the truck and date. You can still start your next run."
         ],
         [
           "shot",
@@ -905,15 +917,19 @@
         ],
         [
           "step",
-          "When you have signal again, open the app and tap Run sheet."
+          "When you have signal again, open the app. It starts uploading by itself."
         ],
         [
           "step",
-          "Tap Upload now."
+          "To try straight away, tap Upload now in the box on the Home screen."
         ],
         [
           "step",
-          "When everything is sent you see \"Run sheet submitted. Thank you.\""
+          "When everything is sent you see \"Run sheet uploaded. Thank you.\" and the box goes away."
+        ],
+        [
+          "p",
+          "The box shows \"Last upload\" with the time something was last sent. If something didn't send it says what, for example \"Couldn't upload stop 3\". Check your signal and tap Upload now again."
         ],
         [
           "warn",
@@ -952,7 +968,7 @@
       "blocks": [
         [
           "step",
-          "On the Home screen tap Review and sign-off. You don't need to choose a truck first."
+          "On the Home screen tap Review and sign-off. You don't need to choose a truck first. The number in brackets, for example (4 waiting), is how many are still to do. It shows only when you have signal."
         ],
         [
           "step",

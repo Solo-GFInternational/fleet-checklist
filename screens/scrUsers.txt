@@ -77,6 +77,8 @@ Screens:
                         - lblUsersTitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(0, 112, 112, 1)
                               Font: =Font.'Segoe UI'
@@ -88,6 +90,8 @@ Screens:
                         - lblUsersSubtitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(96, 108, 118, 1)
                               Font: =Font.'Segoe UI'
@@ -158,6 +162,8 @@ Screens:
                   - lblUsersAddHeading:
                       Control: Label@2.5.1
                       Properties:
+                        PaddingBottom: =0
+                        PaddingTop: =0
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(8, 144, 144, 1)
                         Font: =Font.'Segoe UI'
@@ -210,7 +216,7 @@ Screens:
                         BorderThickness: =1
                         Fill: =RGBA(255, 255, 255, 1)
                         FillPortions: =0
-                        Height: =Max(1, Min(CountRows(Self.AllItems), 5)) * 120
+                        Height: =Max(1, Min(CountRows(Self.AllItems), 5)) * 140
                         Items: |-
                           =If(Len(Trim(txtUsersSearch.Text)) >= 3,
                               Filter(
@@ -219,16 +225,19 @@ Screens:
                         OnSelect: |-
                           =UpdateContext({ctxPerson: {Name: ThisItem.DisplayName, Email: Lower(ThisItem.UserPrincipalName)}})
                         TemplatePadding: =0
-                        TemplateSize: =120
+                        TemplateSize: =140
                         Visible: =IsBlank(ctxPerson) && Len(Trim(txtUsersSearch.Text)) >= 3
                       Children:
                         - lblUsersPersonName:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
+                              AutoHeight: =true
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
                               FontWeight: =FontWeight.Semibold
-                              Height: =44
+                              Height: =22
                               OnSelect: =Select(Parent)
                               PaddingLeft: =0
                               Size: =15
@@ -237,13 +246,16 @@ Screens:
                               Text: =ThisItem.DisplayName
                               Width: =Parent.TemplateWidth - 32
                               X: =16
-                              Y: =12
+                              Y: =(Parent.TemplateHeight - Self.Height - 4 - lblUsersPersonDetail.Height) / 2
                         - lblUsersPersonDetail:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
+                              AutoHeight: =true
                               Color: =RGBA(96, 108, 118, 1)
                               Font: =Font.'Segoe UI'
-                              Height: =52
+                              Height: =18
                               OnSelect: =Select(Parent)
                               PaddingLeft: =0
                               Size: =12
@@ -252,7 +264,7 @@ Screens:
                               Text: =Coalesce(ThisItem.JobTitle, "") & If(IsBlank(ThisItem.JobTitle), "", "  ·  ") & Lower(ThisItem.UserPrincipalName)
                               Width: =Parent.TemplateWidth - 32
                               X: =16
-                              Y: =58
+                              Y: =lblUsersPersonName.Y + lblUsersPersonName.Height + 4
                         - recUsersPeopleSeparator:
                             Control: Rectangle@2.3.0
                             Properties:
@@ -348,6 +360,8 @@ Screens:
                   - lblUsersRoleLabel:
                       Control: Label@2.5.1
                       Properties:
+                        PaddingBottom: =0
+                        PaddingTop: =0
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(31, 41, 51, 1)
                         Font: =Font.'Segoe UI'
@@ -420,15 +434,18 @@ Screens:
                         OnSelect: |-
                           =UpdateContext({ctxEdit: ThisItem})
                         TemplatePadding: =0
-                        TemplateSize: =120
+                        TemplateSize: =140
                       Children:
                         - lblUsersRowName:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
+                              AutoHeight: =true
                               Color: =If(ThisItem.ActiveYN, RGBA(31, 41, 51, 1), RGBA(96, 108, 118, 1))
                               Font: =Font.'Segoe UI'
                               FontWeight: =FontWeight.Semibold
-                              Height: =44
+                              Height: =22
                               OnSelect: =Select(Parent)
                               PaddingLeft: =0
                               Size: =15
@@ -437,13 +454,16 @@ Screens:
                               Text: =ThisItem.Title
                               Width: =Parent.TemplateWidth - 76
                               X: =16
-                              Y: =12
+                              Y: =(Parent.TemplateHeight - Self.Height - 4 - lblUsersRowDetail.Height) / 2
                         - lblUsersRowDetail:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
+                              AutoHeight: =true
                               Color: =If(ThisItem.ActiveYN, RGBA(0, 112, 112, 1), RGBA(196, 49, 75, 1))
                               Font: =Font.'Segoe UI'
-                              Height: =52
+                              Height: =18
                               OnSelect: =Select(Parent)
                               PaddingLeft: =0
                               Size: =12
@@ -452,7 +472,7 @@ Screens:
                               Text: =ThisItem.AppRole.Value & If(ThisItem.ActiveYN, "", "  ·  Access removed") & "  ·  " & ThisItem.UserEmail
                               Width: =Parent.TemplateWidth - 76
                               X: =16
-                              Y: =58
+                              Y: =lblUsersRowName.Y + lblUsersRowName.Height + 4
                         - icoUsersRowOpen:
                             Control: Classic/Icon@2.5.0
                             Properties:
@@ -615,10 +635,10 @@ Screens:
                               {ok: false, message: FirstError.Message})});
                           UpdateContext({ctxBusy: false});
                           If(ctxResult.ok,
-                              Notify(ctxEdit.Title & If(ctxEdit.ActiveYN, ": access removed", ": access given back"), NotificationType.Success);
+                              Set(varToast, {Kind: "Success", Msg: ctxEdit.Title & If(ctxEdit.ActiveYN, ": access removed", ": access given back"), Detail: "", Id: Text(Now(), "hhmmssfff")});
                               Refresh('GF Fleet Checklist App Users');
                               UpdateContext({ctxEdit: Blank()}),
-                              Notify("Not changed: " & ctxResult.message, NotificationType.Error, 0))
+                              Set(varToast, {Kind: "Error", Msg: "Couldn't change access for " & ctxEdit.Title & ". Check your signal and try again.", Detail: ctxResult.message, Id: Text(Now(), "hhmmssfff")}))
                         PressedBorderColor: =If(ctxEdit.ActiveYN, RGBA(196, 49, 75, 1), RGBA(0, 112, 112, 1))
                         PressedColor: =If(ctxEdit.ActiveYN, RGBA(196, 49, 75, 1), RGBA(0, 112, 112, 1))
                         PressedFill: =If(ctxEdit.ActiveYN, RGBA(250, 228, 232, 1), RGBA(226, 243, 242, 1))
@@ -671,12 +691,12 @@ Screens:
                               {ok: false, message: FirstError.Message})});
                           UpdateContext({ctxBusy: false});
                           If(ctxResult.ok,
-                              Notify(ctxPerson.Name & " added as " & drpUsersRole.Selected.Value & ". No email was sent.", NotificationType.Success);
+                              Set(varToast, {Kind: "Success", Msg: ctxPerson.Name & " added as " & drpUsersRole.Selected.Value & ". No email was sent.", Detail: "", Id: Text(Now(), "hhmmssfff")});
                               UpdateContext({ctxPerson: Blank()});
                               Reset(txtUsersSearch);
                               Reset(drpUsersRole);
                               Refresh('GF Fleet Checklist App Users'),
-                              Notify("Not added: " & ctxResult.message, NotificationType.Error, 0))
+                              Set(varToast, {Kind: "Error", Msg: "Couldn't add " & ctxPerson.Name & ". Check your signal and try again.", Detail: ctxResult.message, Id: Text(Now(), "hhmmssfff")}))
                         PressedBorderColor: =RGBA(0, 0, 0, 0)
                         PressedColor: =RGBA(255, 255, 255, 1)
                         PressedFill: =RGBA(0, 112, 112, 1)
@@ -712,10 +732,10 @@ Screens:
                               {ok: false, message: FirstError.Message})});
                           UpdateContext({ctxBusy: false});
                           If(ctxResult.ok,
-                              Notify(ctxEdit.Title & " is now " & drpUsersEditRole.Selected.Value, NotificationType.Success);
+                              Set(varToast, {Kind: "Success", Msg: ctxEdit.Title & " is now " & drpUsersEditRole.Selected.Value, Detail: "", Id: Text(Now(), "hhmmssfff")});
                               Refresh('GF Fleet Checklist App Users');
                               UpdateContext({ctxEdit: Blank()}),
-                              Notify("Not changed: " & ctxResult.message, NotificationType.Error, 0))
+                              Set(varToast, {Kind: "Error", Msg: "Couldn't change the role for " & ctxEdit.Title & ". Check your signal and try again.", Detail: ctxResult.message, Id: Text(Now(), "hhmmssfff")}))
                         PressedBorderColor: =RGBA(0, 0, 0, 0)
                         PressedColor: =RGBA(255, 255, 255, 1)
                         PressedFill: =RGBA(0, 112, 112, 1)
@@ -743,3 +763,100 @@ Screens:
             Text: ="Only admins can manage users." & Char(10) & Char(10) & "Tap anywhere to go back."
             Visible: =varRole <> "Admin"
             Width: =Parent.Width
+      - conUsersToast:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            BorderColor: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(8, 144, 144, 1))
+            BorderThickness: =2
+            DropShadow: =DropShadow.Bold
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =Max(64, conUsersToastText.Height + 20)
+            LayoutAlignItems: =LayoutAlignItems.Center
+            LayoutDirection: =LayoutDirection.Horizontal
+            LayoutGap: =10
+            PaddingBottom: =8
+            PaddingLeft: =14
+            PaddingRight: =4
+            PaddingTop: =8
+            RadiusBottomLeft: =14
+            RadiusBottomRight: =14
+            RadiusTopLeft: =14
+            RadiusTopRight: =14
+            Visible: =!IsBlank(varToast)
+            Width: =Min(Parent.Width - 32, 420)
+            X: =(Parent.Width - Self.Width) / 2
+            Y: =96
+          Children:
+            - icoUsersToastKind:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  Color: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(46, 160, 67, 1))
+                  Height: =32
+                  Icon: =If(varToast.Kind = "Error", Icon.Error, Icon.CheckBadge)
+                  Width: =32
+            - conUsersToastText:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  FillPortions: =1
+                  Height: =lblUsersToastMsg.Height + If(lblUsersToastDetail.Visible, lblUsersToastDetail.Height, 0)
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutGap: =0
+                  LayoutMinHeight: =16
+                  LayoutMinWidth: =0
+                Children:
+                  - lblUsersToastMsg:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(31, 41, 51, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =28
+                        PaddingBottom: =2
+                        PaddingLeft: =0
+                        PaddingTop: =2
+                        Size: =14
+                        Text: =varToast.Msg
+                        Wrap: =true
+                  - lblUsersToastDetail:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(96, 108, 118, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =20
+                        PaddingBottom: =2
+                        PaddingLeft: =0
+                        PaddingTop: =0
+                        Size: =11
+                        Text: |-
+                          ="Details: " & varToast.Detail
+                        Visible: =!IsBlank(varToast.Detail)
+                        Wrap: =true
+            - icoUsersToastClose:
+                Control: Classic/Icon@2.5.0
+                Properties:
+                  AccessibleLabel: ="Close"
+                  Color: =RGBA(96, 108, 118, 1)
+                  Height: =48
+                  Icon: =Icon.Cancel
+                  OnSelect: =Set(varToast, Blank())
+                  PaddingBottom: =14
+                  PaddingLeft: =14
+                  PaddingRight: =14
+                  PaddingTop: =14
+                  Tooltip: ="Close"
+                  Width: =48
+      - tmrUsersToast:
+          Control: Timer@2.1.0
+          Properties:
+            AutoStart: =false
+            Duration: =If(varToast.Kind = "Error", 6000, 3000)
+            OnTimerEnd: =Set(varToast, Blank())
+            Repeat: =false
+            Start: =!IsBlank(varToast)
+            Visible: =false

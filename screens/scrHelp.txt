@@ -73,6 +73,8 @@ Screens:
                         - lblHelpTitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(0, 112, 112, 1)
                               Font: =Font.'Segoe UI'
@@ -84,6 +86,8 @@ Screens:
                         - lblHelpSubtitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(96, 108, 118, 1)
                               Font: =Font.'Segoe UI'
@@ -1663,7 +1667,7 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="Review and sign-off: only Reviewers and Admins see this button."
+                          ="Review and sign-off: only Reviewers and Admins see this button. A number such as (4 waiting) shows how many checklists, run sheets and declarations still need you."
                         Wrap: =true
                   - lblHelpHomeB20:
                       Control: Label@2.5.1
@@ -1747,7 +1751,58 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="""Your run sheet is saved on this phone but not submitted yet"": open Run sheet when you have signal and tap Upload now."
+                          ="""1 run sheet is waiting to upload"": it sends by itself when you have signal. To try straight away, tap Upload now in that box. You can start your next run meanwhile."
+                        Wrap: =true
+                  - lblHelpHomeB25:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(31, 41, 51, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Normal
+                        Height: =24
+                        PaddingBottom: =0
+                        PaddingLeft: =0
+                        PaddingRight: =0
+                        PaddingTop: =0
+                        Size: =14
+                        Text: |-
+                          ="""Last upload 9:42 am"": the last time something from your run sheet was sent."
+                        Wrap: =true
+                  - lblHelpHomeB26:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(31, 41, 51, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Normal
+                        Height: =24
+                        PaddingBottom: =0
+                        PaddingLeft: =0
+                        PaddingRight: =0
+                        PaddingTop: =0
+                        Size: =14
+                        Text: |-
+                          ="""Couldn't upload stop 3"" (or a trip or invoice photo): check your signal and tap Upload now. The small grey Details line is for the office if it keeps happening."
+                        Wrap: =true
+                  - lblHelpHomeB27:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(31, 41, 51, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Normal
+                        Height: =24
+                        PaddingBottom: =0
+                        PaddingLeft: =0
+                        PaddingRight: =0
+                        PaddingTop: =0
+                        Size: =14
+                        Text: |-
+                          ="At the bottom of the Home screen is the app version, for example ""App version 2 Dec 2026"". Tell the office this if something looks wrong."
                         Wrap: =true
             - conHelpTopicChecklist:
                 Control: GroupContainer@1.5.0
@@ -4900,7 +4955,7 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="With signal, the run sheet is sent straight away. You see ""Run sheet submitted. Thank you."" and go back to the Home screen."
+                          ="You go back to the Home screen straight away, and the run sheet uploads in the background. A box on the Home screen shows it until everything is sent, then you see ""Run sheet uploaded. Thank you."" You can start your next run while it uploads."
                         Wrap: =true
                   - lblHelpRunReturnB11:
                       Control: Label@2.5.1
@@ -4908,9 +4963,9 @@ Screens:
                         AutoHeight: =true
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(31, 41, 51, 1)
-                        Fill: =RGBA(254, 246, 204, 1)
+                        Fill: =RGBA(226, 243, 242, 1)
                         Font: =Font.'Segoe UI'
-                        FontWeight: =FontWeight.Semibold
+                        FontWeight: =FontWeight.Normal
                         Height: =48
                         PaddingBottom: =12
                         PaddingLeft: =12
@@ -4918,7 +4973,7 @@ Screens:
                         PaddingTop: =12
                         Size: =14
                         Text: |-
-                          ="Important:  Fill in this tab and tap Submit in one go. If you leave the run sheet before you tap Submit, what you typed on this tab is lost."
+                          ="Tip:  Everything you type is saved on your phone as soon as you move to the next box or tap Now. If the app closes, open Run sheet again and you carry on where you left off."
                         Wrap: =true
                   - lblHelpRunReturnB12:
                       Control: Label@2.5.1
@@ -5021,7 +5076,7 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="If you tap Submit with no signal, the app tells you the run sheet is saved on the phone. A yellow box at the top of the run sheet says ""Your run sheet hasn't been sent yet. Tap Upload now."""
+                          ="If you tap Submit with no signal, the run sheet waits on your phone. The Home screen says ""1 run sheet is waiting to upload"" with the truck and date. You can still start your next run."
                         Wrap: =true
                   - lblHelpRunUploadB3Missing:
                       Control: Label@2.5.1
@@ -5078,7 +5133,7 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="1.  When you have signal again, open the app and tap Run sheet."
+                          ="1.  When you have signal again, open the app. It starts uploading by itself."
                         Wrap: =true
                   - lblHelpRunUploadB5:
                       Control: Label@2.5.1
@@ -5094,7 +5149,8 @@ Screens:
                         PaddingRight: =0
                         PaddingTop: =0
                         Size: =14
-                        Text: ="2.  Tap Upload now."
+                        Text: |-
+                          ="2.  To try straight away, tap Upload now in the box on the Home screen."
                         Wrap: =true
                   - lblHelpRunUploadB6:
                       Control: Label@2.5.1
@@ -5111,9 +5167,26 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="3.  When everything is sent you see ""Run sheet submitted. Thank you."""
+                          ="3.  When everything is sent you see ""Run sheet uploaded. Thank you."" and the box goes away."
                         Wrap: =true
                   - lblHelpRunUploadB7:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(31, 41, 51, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Normal
+                        Height: =24
+                        PaddingBottom: =0
+                        PaddingLeft: =0
+                        PaddingRight: =0
+                        PaddingTop: =0
+                        Size: =14
+                        Text: |-
+                          ="The box shows ""Last upload"" with the time something was last sent. If something didn't send it says what, for example ""Couldn't upload stop 3"". Check your signal and tap Upload now again."
+                        Wrap: =true
+                  - lblHelpRunUploadB8:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
@@ -5131,7 +5204,7 @@ Screens:
                         Text: |-
                           ="Important:  Do not delete the Power Apps app or sign out while a run sheet is waiting to upload. It is only on your phone until it is sent."
                         Wrap: =true
-                  - lblHelpRunUploadB8:
+                  - lblHelpRunUploadB9:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
@@ -5338,7 +5411,7 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="1.  On the Home screen tap Review and sign-off. You don't need to choose a truck first."
+                          ="1.  On the Home screen tap Review and sign-off. You don't need to choose a truck first. The number in brackets, for example (4 waiting), is how many are still to do. It shows only when you have signal."
                         Wrap: =true
                   - lblHelpReviewOpenB2:
                       Control: Label@2.5.1

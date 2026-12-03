@@ -367,6 +367,8 @@ HEADER = f'''
                         - lblHelpTitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: ={DARK_TEAL}
                               Font: ={FONT}
@@ -378,6 +380,8 @@ HEADER = f'''
                         - lblHelpSubtitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: ={MUTED}
                               Font: ={FONT}
