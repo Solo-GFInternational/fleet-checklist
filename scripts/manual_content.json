@@ -677,7 +677,7 @@
         ],
         [
           "step",
-          "Fill in Area and No of invoices. Start mileage (km) shows the truck's last reading: check it against the odometer and change it if needed. Add your Partner if you have one."
+          "Fill in Area and No of invoices. As you type the Area, places already used show underneath: tap one to use it. Start mileage (km) shows the truck's last reading: check it against the odometer and change it if needed. Add your Partner if you have one."
         ],
         [
           "step",
@@ -725,7 +725,7 @@
         ],
         [
           "step",
-          "Type the Destination (the customer or site name)."
+          "Type the Destination (the customer or site name). Customers already used show underneath as you type: tap the right one, so the name is spelt the same every time."
         ],
         [
           "step",

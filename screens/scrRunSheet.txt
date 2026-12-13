@@ -9,6 +9,11 @@ Screens:
             IfError(LoadData(colRunLastUpload, "fcRunLastUpload", true); true, false);
             Set(varRunLastUpload, First(colRunLastUpload).At));
         If(IsEmpty(colRunDraft), IfError(LoadData(colRunDraft, "fcRunDraft", true); true, false));
+        // Area / Destination suggestions (14 Dec 2026): the tidied lists in App > Formulas (nfRunAreas / nfRunDests, made by
+        // scripts/tidy_run_places.js) plus new places this driver typed, kept on the phone ("fcRunNewPlaces")
+        If(IsEmpty(colRunNewPlaces), IfError(LoadData(colRunNewPlaces, "fcRunNewPlaces", true); true, false));
+        ClearCollect(colRunAreas, nfRunAreas, ShowColumns(Filter(colRunNewPlaces, Kind = "Area"), Value));
+        ClearCollect(colRunDests, nfRunDests, ShowColumns(Filter(colRunNewPlaces, Kind = "Destination"), Value));
         // Autosave (2 Dec 2026): every box is saved to the phone ("fcRunDraft") when the driver leaves it or taps Now,
         // so the run sheet reopens where they left off. The draft belongs to one run (RunKey; "" = run not started yet).
         With({d: First(colRunDraft)},
@@ -38,7 +43,7 @@ Screens:
                         With({o: First(Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !(StopKey in colRunStops.LocalKey)))}, Coalesce(o.StopKey, Text(GUID()))))});
                 If(ok && (!IsBlank(d.Dest) || !IsBlank(d.Arrive)), Set(varPopup, {Kind: "Info", Msg: "Carrying on where you left off.", Detail: ""}))));
         Set(varRunDraft, Patch(varRunDraft, {StopKey: ctxStopKey}));
-        UpdateContext({ctxTruckLocked: !IsBlank(varTruck), ctxSyncing: false, ctxSubmitting: false, ctxSyncError: "", ctxSyncDetail: "", ctxCamSlot: 0, ctxCamShot: Blank()});
+        UpdateContext({ctxAreaPicked: varRunDraft.Area, ctxDestPicked: varRunDraft.Dest, ctxTruckLocked: !IsBlank(varTruck), ctxSyncing: false, ctxSubmitting: false, ctxSyncError: "", ctxSyncDetail: "", ctxCamSlot: 0, ctxCamShot: Blank()});
         Reset(txtStopArriveHH);
         Reset(txtStopArriveMM);
         Reset(txtStopDestination);
@@ -660,6 +665,55 @@ Screens:
                               RadiusTopLeft: =8
                               RadiusTopRight: =8
                               Size: =15
+                        - galRunAreaSuggest:
+                            Control: Gallery@2.15.0
+                            Variant: BrowseLayout_Vertical_TwoTextVariant_ver5.0
+                            Properties:
+                              BorderColor: =RGBA(208, 216, 218, 1)
+                              BorderStyle: =BorderStyle.Solid
+                              BorderThickness: =1
+                              Fill: =RGBA(255, 255, 255, 1)
+                              FillPortions: =0
+                              Height: =CountRows(Self.AllItems) * 48 + 2
+                              Items: |-
+                                =With({t: Trim(txtRunArea.Text)},
+                                    FirstN(Sort(Filter(colRunAreas, Len(t) >= 2 && t <> ctxAreaPicked && t in Value && Lower(Value) <> Lower(t)),
+                                        If(StartsWith(Value, t), "0", "1") & Lower(Value)), 6))
+                              OnSelect: |-
+                                =UpdateContext({ctxAreaPicked: ThisItem.Value});
+                                Set(varRunDraft, Patch(varRunDraft, {Area: ThisItem.Value}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false);
+                                Reset(txtRunArea)
+                              TemplatePadding: =0
+                              TemplateSize: =48
+                              Visible: =!IsEmpty(Self.AllItems)
+                            Children:
+                              - lblRunAreaSuggestText:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
+                                    Color: =RGBA(31, 41, 51, 1)
+                                    Font: =Font.'Segoe UI'
+                                    Height: =Parent.TemplateHeight - 1
+                                    OnSelect: =Select(Parent)
+                                    PaddingLeft: =0
+                                    Size: =14
+                                    Text: =ThisItem.Value
+                                    VerticalAlign: =VerticalAlign.Middle
+                                    Width: =Parent.TemplateWidth - 24
+                                    Wrap: =true
+                                    X: =12
+                                    Y: =0
+                              - recRunAreaSuggestLine:
+                                  Control: Rectangle@2.3.0
+                                  Properties:
+                                    Fill: =RGBA(208, 216, 218, 1)
+                                    Height: =1
+                                    Width: =Parent.TemplateWidth
+                                    X: =0
+                                    Y: =Parent.TemplateHeight - 1
                         - lblRunInvoicesLabel:
                             Control: Label@2.5.1
                             Properties:
@@ -1193,6 +1247,55 @@ Screens:
                               RadiusTopLeft: =8
                               RadiusTopRight: =8
                               Size: =15
+                        - galStopDestSuggest:
+                            Control: Gallery@2.15.0
+                            Variant: BrowseLayout_Vertical_TwoTextVariant_ver5.0
+                            Properties:
+                              BorderColor: =RGBA(208, 216, 218, 1)
+                              BorderStyle: =BorderStyle.Solid
+                              BorderThickness: =1
+                              Fill: =RGBA(255, 255, 255, 1)
+                              FillPortions: =0
+                              Height: =CountRows(Self.AllItems) * 48 + 2
+                              Items: |-
+                                =With({t: Trim(txtStopDestination.Text)},
+                                    FirstN(Sort(Filter(colRunDests, Len(t) >= 2 && t <> ctxDestPicked && t in Value && Lower(Value) <> Lower(t)),
+                                        If(StartsWith(Value, t), "0", "1") & Lower(Value)), 6))
+                              OnSelect: |-
+                                =UpdateContext({ctxDestPicked: ThisItem.Value});
+                                Set(varRunDraft, Patch(varRunDraft, {Dest: ThisItem.Value}));
+                                ClearCollect(colRunDraft, varRunDraft);
+                                IfError(SaveData(colRunDraft, "fcRunDraft"); true, false);
+                                Reset(txtStopDestination)
+                              TemplatePadding: =0
+                              TemplateSize: =48
+                              Visible: =!IsEmpty(Self.AllItems)
+                            Children:
+                              - lblStopDestSuggestText:
+                                  Control: Label@2.5.1
+                                  Properties:
+                                    PaddingBottom: =0
+                                    PaddingTop: =0
+                                    Color: =RGBA(31, 41, 51, 1)
+                                    Font: =Font.'Segoe UI'
+                                    Height: =Parent.TemplateHeight - 1
+                                    OnSelect: =Select(Parent)
+                                    PaddingLeft: =0
+                                    Size: =14
+                                    Text: =ThisItem.Value
+                                    VerticalAlign: =VerticalAlign.Middle
+                                    Width: =Parent.TemplateWidth - 24
+                                    Wrap: =true
+                                    X: =12
+                                    Y: =0
+                              - recStopDestSuggestLine:
+                                  Control: Rectangle@2.3.0
+                                  Properties:
+                                    Fill: =RGBA(208, 216, 218, 1)
+                                    Height: =1
+                                    Width: =Parent.TemplateWidth
+                                    X: =0
+                                    Y: =Parent.TemplateHeight - 1
                         - lblStopCartonsLabel:
                             Control: Label@2.5.1
                             Properties:
@@ -2015,7 +2118,7 @@ Screens:
                         OnSelect: |-
                           =If(!IsBlank(ThisItem.ID),
                               Set(varPopup, {Kind: "Warning", Msg: "This stop has already been sent and can't be changed. Tell your Team Leader if it's wrong.", Detail: ""}),
-                              UpdateContext({ctxEdit: ThisItem, ctxStopKey: ThisItem.LocalKey});
+                              UpdateContext({ctxEdit: ThisItem, ctxStopKey: ThisItem.LocalKey, ctxDestPicked: ThisItem.Title});
                               Set(varRunDraft, Patch(varRunDraft, {
                                   EditKey: ThisItem.LocalKey, StopKey: ThisItem.LocalKey,
                                   Arrive: Coalesce(ThisItem.ArriveTime, ""), Dest: Coalesce(ThisItem.Title, ""),
@@ -2727,7 +2830,7 @@ Screens:
                                       DriverName: User().FullName,
                                       Title: With({t: Upper(Substitute(Substitute(txtRunTruck.Text, " ", ""), "-", ""))}, Left(t, 2) & " " & Mid(t, 3, 10)),
                                       Partner: Trim(txtRunPartner.Text),
-                                      Area: Trim(txtRunArea.Text),
+                                      Area: With({a: Trim(txtRunArea.Text)}, Coalesce(LookUp(colRunAreas, Lower(Value) = Lower(a)).Value, a)),
                                       NoofInvoices: Value(txtRunInvoices.Text),
                                       StartMileage: Value(txtRunStartMileage.Text),
                                       ExpectedDeparture: lblRunDepartureVal.Text,
@@ -2743,12 +2846,17 @@ Screens:
                                       Synced: false,
                                       Title: With({t: Upper(Substitute(Substitute(txtRunTruck.Text, " ", ""), "-", ""))}, Left(t, 2) & " " & Mid(t, 3, 10)),
                                       Partner: Trim(txtRunPartner.Text),
-                                      Area: Trim(txtRunArea.Text),
+                                      Area: With({a: Trim(txtRunArea.Text)}, Coalesce(LookUp(colRunAreas, Lower(Value) = Lower(a)).Value, a)),
                                       NoofInvoices: Value(txtRunInvoices.Text),
                                       StartMileage: Value(txtRunStartMileage.Text),
                                       ExpectedDeparture: lblRunDepartureVal.Text
                                   })));
                           Set(varTruck, varRunSheet.Title);
+                          If(IsBlank(LookUp(colRunAreas, Lower(Value) = Lower(varRunSheet.Area))),
+                              Collect(colRunAreas, {Value: varRunSheet.Area});
+                              Collect(colRunNewPlaces, {Kind: "Area", Value: varRunSheet.Area});
+                              IfError(SaveData(colRunNewPlaces, "fcRunNewPlaces"); true, false));
+                          UpdateContext({ctxAreaPicked: varRunSheet.Area});
                           ClearCollect(colLocalRun, varRunSheet);
                           IfError(SaveData(colLocalRun, "fcRunHeader"); true, false);
                           Set(varPopup, {Kind: "Success", Msg: If(ctxNewRun, "Run started. Add your first stop.", "Trip details saved.") & " It stays on this phone until you submit.", Detail: ""});
@@ -2848,7 +2956,7 @@ Screens:
                                   LocalKey: ctxStopKey,
                                   ID: If(IsBlank(ctxEdit), Value(""), ctxEdit.ID),
                                   Synced: false,
-                                  Title: Trim(txtStopDestination.Text),
+                                  Title: With({d: Trim(txtStopDestination.Text)}, Coalesce(LookUp(colRunDests, Lower(Value) = Lower(d)).Value, d)),
                                   StopOrder: If(IsBlank(ctxEdit), Max(colRunStops, StopOrder) + 1, ctxEdit.StopOrder),
                                   TimeOut: lblStopTimeOutVal.Text,
                                   NoofCtns: Value(txtStopCartons.Text),
@@ -2865,6 +2973,10 @@ Screens:
                               RemoveIf(colInvoicePhotos, RunKey = varRunSheet.LocalKey && StopKey = rec.LocalKey && Slot > rec.NoofInvoices);
                               IfError(SaveData(colRunStops, "fcRunStops"); true, false);
                               IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); true, false);
+                              If(IsBlank(LookUp(colRunDests, Lower(Value) = Lower(rec.Title))),
+                                  Collect(colRunDests, {Value: rec.Title});
+                                  Collect(colRunNewPlaces, {Kind: "Destination", Value: rec.Title});
+                                  IfError(SaveData(colRunNewPlaces, "fcRunNewPlaces"); true, false));
                               Set(varPopup, {Kind: "Success", Msg: "Stop " & rec.StopOrder & If(Connection.Connected, " saved", " saved on this phone"), Detail: ""}));
                           UpdateContext({ctxEdit: Blank()});
                           UpdateContext({ctxStopKey: With({o: First(Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !(StopKey in colRunStops.LocalKey)))}, Coalesce(o.StopKey, Text(GUID())))});

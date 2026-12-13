@@ -3891,7 +3891,7 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="3.  Fill in Area and No of invoices. Start mileage (km) shows the truck's last reading: check it against the odometer and change it if needed. Add your Partner if you have one."
+                          ="3.  Fill in Area and No of invoices. As you type the Area, places already used show underneath: tap one to use it. Start mileage (km) shows the truck's last reading: check it against the odometer and change it if needed. Add your Partner if you have one."
                         Wrap: =true
                   - lblHelpRunTripB5:
                       Control: Label@2.5.1
@@ -4131,7 +4131,8 @@ Screens:
                         PaddingRight: =0
                         PaddingTop: =0
                         Size: =14
-                        Text: ="2.  Type the Destination (the customer or site name)."
+                        Text: |-
+                          ="2.  Type the Destination (the customer or site name). Customers already used show underneath as you type: tap the right one, so the name is spelt the same every time."
                         Wrap: =true
                   - lblHelpRunStopsB4:
                       Control: Label@2.5.1

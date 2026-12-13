@@ -461,6 +461,19 @@ Respond to a PowerApp or flow  ItemId   (new)
 - [ ] **6.** **Save** (Ctrl+S), then **Publish** → **Publish this version**.
 - [ ] **7.** **On your phone:** close the Power Apps app fully, reopen it and pull down on **Recent apps** to refresh before opening the app. If it says "Download couldn't finish", open the app once in the phone's browser to check the published version, then sign out of Power Apps and back in.
 
+
+### 3.1 Run sheet Area / Destination suggestions (14 Dec 2026)
+
+As the driver types an Area or a Destination, the run sheet lists places already used, so the same place is spelt the same way every time. There's no new SharePoint list: the places are kept inside the app as two named formulas, made by a script. Drivers can only read their own run sheets, so the app can't look them up itself.
+
+- [ ] **1.** On the Fleet Operations site, run `scripts/tidy_run_places.js` with `DRY_RUN = true` ("How to run a setup script", Step 0). Read the **before → after** lists and the **Possible acronyms** line.
+- [ ] **2.** Put the real acronyms (e.g. `'MH'`, `'RB'`) in `KEEP_UPPER` and run the dry run again, until the new spellings look right.
+- [ ] **3.** Set `DRY_RUN = false` and run it. It changes the Area and Destination spelling on existing rows, but skips trips that haven't been emailed yet so it doesn't set off the submission email. It ends by printing two lines starting `nfRunAreas =` and `nfRunDests =`, which are also copied to the clipboard.
+- [ ] **4.** In Studio: **Tree view** → **App** → property **Formulas** → paste the lines (replacing any older `nfRunAreas` / `nfRunDests` lines). Do this **before** pasting scrRunSheet, which uses them.
+- [ ] **5.** Paste `screens/scrRunSheet.txt` and `screens/scrHelp.txt`, then **Save** and **Publish**.
+
+**To add new places later:** run the script again (dry run first) and paste the new lines into App → Formulas, then publish. Once a month is plenty. In between, a place a driver types for the first time is kept on their phone and suggested to them again, and the next script run adds it for everyone.
+
 ---
 
 ## Step 4: Test
@@ -479,6 +492,7 @@ Respond to a PowerApp or flow  ItemId   (new)
   - [ ] Turn signal back on → the photos upload → Submit → the trip and stops appear in SharePoint.
   - [ ] The submission email arrives with the invoice photos attached and a link to them in Fleet Photos.
   - [ ] **Photo count (11 Dec 2026):** Fleet Photos has exactly one file per invoice photo for the run (filter on its Run key), and the trip's **NoofInvoicePhotos** matches. Retake one photo after it uploaded: a second file appears for that stop and invoice, and the email uses the newest.
+  - [ ] **Suggestions:** type 2 letters of an Area, then of a Destination. Places already used appear underneath; tap one and it fills the box and the list closes. Type a known place in different capitals (e.g. `nadi town`): Save stop stores the listed spelling.
   - [ ] **Remove button:** as a driver, with a photo still waiting, **Remove sent runs from this phone** doesn't show. As a Reviewer/Admin it shows, and the second tap says how many photos it deletes.
 - [ ] **3.** **As a reviewer:**
   - [ ] Sign off a checklist, including **Cabin tilt** and **Underneath greasing**. Open a second checklist for the same truck in the same week: it shows "… inspection conducted on {date} by {name}".
