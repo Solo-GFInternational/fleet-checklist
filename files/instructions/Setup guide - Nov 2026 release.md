@@ -165,23 +165,26 @@ The flow uses only the SharePoint and Office 365 Outlook connections it already 
 
 **Inputs to fill in.** Open `scripts/build_submission_email_flow.py` and check the **INPUTS** block at the top:
 
-| Input                                           | Default                           | What to check                                                                                                         |
-| ----------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `FLOW_NAME`                                     | `Run Sheet - Submission email v2` | Any name; the import creates it next to your current flow                                                             |
-| `PHOTOS_LIBRARY`                                | `Fleet Photos`                    | The photo library's name exactly as SharePoint shows it                                                               |
-| `PHOTOS_URL_NAME`                               | `Fleet Photos`                    | Open the library and look at the address bar: the part after the site name (spaces show as `%20`), for the email link |
-| `FAILURE_EMAIL`                                 | empty (off)                       | Your email address, if you want to be told when the flow fails                                                        |
-| `WAIT_MINUTES`, `MAX_CHECKS`, `ATTACH_LIMIT_MB` | 1, 15, 19                         | Leave as they are unless you want a shorter or longer wait                                                            |
+| Input                                                 | Default                             | What to check                                                                                                           |
+| ----------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `FLOW_NAME`                                         | `Run Sheet - Submission email v2` | Any name; the import creates it next to your current flow                                                               |
+| `PHOTOS_LIBRARY`                                    | `Fleet Photos`                    | The photo library's name exactly as SharePoint shows it                                                                 |
+| `PHOTOS_URL_NAME`                                   | `Fleet Photos`                    | Open the library and look at the address bar: the part after the site name (spaces show as `%20`), for the email link |
+| `FAILURE_EMAIL`                                     | empty (off)                         | Your email address, if you want to be told when the flow fails                                                          |
+| `WAIT_MINUTES`, `MAX_CHECKS`, `ATTACH_LIMIT_MB` | 1, 15, 19                           | Leave as they are unless you want a shorter or longer wait                                                              |
 
 You don't need to fill in the site address, list IDs or email recipients. The script reads them from your export.
 
 - [ ] **A1.** Run it (from the repo folder, in a terminal):
+
   ```
   py -3 -I scripts/build_submission_email_flow.py files/workflows "files/workflows/<run sheet email export>.zip"
   ```
+
   It writes `files/workflows/Run Sheet - Submission email v2 - import package.zip`. Zip files in `files/` are git-ignored, because they contain your site address and list IDs.
 - [ ] **A2.** Delete any earlier imported **Run Sheet - Submission email v2** (**⋯ → Delete**), so only one copy exists. Then Power Automate → **My flows** → **Import** → **Import Package (Legacy)** → **Upload** → pick the new .zip.
 - [ ] **A3.** On the import page:
+
   - Next to the flow, click **Update** under *Import setup* → **Create as new** → **Save**.
   - For each connection (SharePoint, Office 365 Outlook), click **Select during import** → pick yours → **Save**.
   - Then click **Import**.
@@ -211,20 +214,19 @@ Steps 0–8 below are the same changes done by hand. You only need them if the i
 
 - [X] **1.** Hover between the trigger and **Delay** → **+** → **Add an action** → **Initialize variable**. Add these, renaming each one as shown:
 
-  | Rename to            | Name            | Type    | Value                                                 |
-  | -------------------- | --------------- | ------- | ----------------------------------------------------- |
-  | `Init stopsFound`  | `stopsFound`  | Integer | `0`                                                 |
-  | `Init photosFound` | `photosFound` | Integer | `0`                                                 |
-  | `Init tries`       | `tries`       | Integer | `0`                                                 |
-  | `Init seen`        | `seen`        | Array   | `[]`                                                |
-  | `Init keep`        | `keep`        | Array   | `[]`                                                |
-
+  | Rename to            | Name            | Type    | Value  |
+  | -------------------- | --------------- | ------- | ------ |
+  | `Init stopsFound`  | `stopsFound`  | Integer | `0`  |
+  | `Init photosFound` | `photosFound` | Integer | `0`  |
+  | `Init tries`       | `tries`       | Integer | `0`  |
+  | `Init seen`        | `seen`        | Array   | `[]` |
+  | `Init keep`        | `keep`        | Array   | `[]` |
 - [ ] **1b.** Two more (added 24 Nov 2026). If you added `Init html` earlier, delete it (**⋯ → Delete**); there's no PDF to build any more.
 
-  | Rename to            | Name            | Type    | Value |
-  | -------------------- | --------------- | ------- | ----- |
-  | `Init photoFiles`  | `photoFiles`  | Array   | `[]`  |
-  | `Init photoChars`  | `photoChars`  | Integer | `0`   |
+  | Rename to           | Name           | Type    | Value  |
+  | ------------------- | -------------- | ------- | ------ |
+  | `Init photoFiles` | `photoFiles` | Array   | `[]` |
+  | `Init photoChars` | `photoChars` | Integer | `0`  |
 
   Initialize variable only works at the top level, never inside a loop or condition, so put them all directly under the trigger.
 
@@ -290,8 +292,10 @@ Steps 0–8 below are the same changes done by hand. You only need them if the i
     - **Select an output:** expression `reverse(variables('keep'))` (oldest first, so the photos follow the stops)
     - Concurrency **On, 1**
     - Inside it:
+
       - [ ] **1.** **SharePoint – Get file content**, renamed `Get invoice content`. **File Identifier:** expression `items('For_each_invoice')?['{Identifier}']`
       - [ ] **2.** **Condition**, renamed `Fits in email`. Left box expression: `add(variables('photoChars'), length(string(body('Get_invoice_content')?['$content'])))`. Operator **is less than**. Right box: `26563925` (about 19 MB once encoded; Outlook rejects much bigger emails).
+
       - In its **True**, add two actions:
         - [ ] **1.** **Append to array variable** `photoFiles`, renamed `Add photo file`. Value (paste as is; the two `@{…}` parts become expressions):
           ```
@@ -306,7 +310,7 @@ Steps 0–8 below are the same changes done by hand. You only need them if the i
 - [ ] **8.** Open **Send an email (V2)** and leave To, Subject and the body as they are, except for two changes.
   - [ ] **1.** **Body:** switch to code view (**</>**). Just before the line `<p>Waiting for Team Leader verification in the Fleet Checklist app.</p>`, paste the line below. Type your Fleet Operations site address in place of `<site>`; it goes in the flow only, never in the repo.
     ```
-    <p><b>Invoices:</b> @{length(variables('keep'))} photos, @{length(variables('photoFiles'))} attached. <a href="<site>/Fleet%20Photos/Forms/AllItems.aspx?FilterField1=RunKey&amp;FilterValue1=@{encodeUriComponent(coalesce(triggerOutputs()?['body/RunKey'], 'none'))}">Open this run's invoice photos in Fleet Photos</a>.</p>
+    <p><b>Invoices:</b> @{length(variables('keep'))} photos, @{length(variables('photoFiles'))} attached. <a href="<site>/Fleet%20Photos/Forms/AllItems.aspx?FilterField1=RunKey&FilterValue1=@{encodeUriComponent(coalesce(triggerOutputs()?['body/RunKey'], 'none'))}">Open this run's invoice photos in Fleet Photos</a>.</p>
     ```
   - [ ] **2.** **Show advanced options → Attachments:** click the **T** / **Switch to input entire array** icon, then the expression `variables('photoFiles')`.
 
@@ -339,6 +343,87 @@ Steps 0–8 below are the same changes done by hand. You only need them if the i
 
 The app doesn't call this flow; the SharePoint trigger starts it. So there's nothing to add in Power Apps Studio for it.
 
+### 2.3 SaveFleetPhotos: confirm every photo is saved (11 Dec 2026)
+
+**Why.** Fewer invoice photos were reaching Fleet Photos than the run sheets recorded (e.g. 16 photos for 17 invoices). The flow had no **Respond to a PowerApp or flow** step, so the app's call came back as soon as the flow *started*. The app then counted the photo as sent and deleted it from the phone, even if saving the file failed afterwards. The export of 29 Nov also named files to the second only (`Truck_Invoice_yyyyMMdd-HHmmss.jpg`), so two photos sent together could get the same name.
+
+After this change:
+
+- The flow replies with the saved file's ID. The app deletes a photo from the phone only after that reply, and anything else stays on the phone for the next upload.
+- Each invoice photo gets its own **PhotoKey** on the phone when it's taken, and the file is named with it. If a reply is lost on weak signal and the app sends the photo again, the flow finds the file already there and doesn't save a second copy. A retake is a new photo with a new key, so it's saved as a new file (the submission email already uses the newest copy).
+- Checklist photos send a PhotoKey too (from 14 Dec 2026), made from the checklist ID, photo type and item, so a resend finds the saved file the same way. Only an older app version sends none; those photos get a unique time + random name and no duplicate check.
+
+The flow change is safe on its own: phones still on the old app version keep working, because the new input is optional. **Do this before pasting the new scrRunSheet and scrHome** (Step 3), because they read the flow's reply.
+
+**Backup first:** Power Automate → **My flows** → **SaveFleetPhotos** → **⋯** → **Export** → **Package (.zip)**, saved in `files/workflows/` (git-ignores zips).
+
+When the flow is finished, its steps are:
+
+```text
+When Power Apps calls a flow (V2)       Truck, PhotoType, Item, RecordID, SourceList, file, RunKey, StopKey, PhotoKey (new)
+Initialize variable  PhotoId            (new)
+Compose  File_name                      (new)
+Get file metadata using path  Find_existing   (new; "fails" when the file isn't there yet, which is expected)
+Set variable  Found_id                  (new; PhotoId = the found file's ID; skipped when there's no file)
+Condition  Already_saved                (new; PhotoId > 0; runs after Found_id succeeded OR skipped)
+   True:  (empty)
+   False: Create file (moved in here) → Set variable PhotoId = the new file's ID
+Update file properties                  (existing, now below the Condition, Id = PhotoId)
+Respond to a PowerApp or flow  ItemId   (new)
+```
+
+**A. New input**
+
+- [X] **1.** Power Automate → **My flows** → **SaveFleetPhotos** → **Edit**.
+- [X] **2.** Click the trigger → **+ Add an input** → **Text** → name it `PhotoKey` → **⋯** → **Make the field optional**. It must come after `StopKey`.
+- [X] **3.** Check its internal key: trigger **⋯** → **Peek code** (or **Code view**). The new input should be `text_6`. If it shows another key (e.g. `text_7`), use that key in every expression below and tell Claude, because the app passes `text_6`.
+
+**B. Variable and file name** (directly under the trigger, in this order)
+
+- [X] **4.** **+** → **Initialize variable**. Name `PhotoId`, Type **Integer**, Value `0`.
+- [X] **5.** **+** → **Compose**, rename it `File_name`. Inputs, as an **expression**:
+
+  ```text
+  concat(replace(triggerBody()?['text'], ' ', ''), '_', triggerBody()?['text_1'], '_', if(empty(triggerBody()?['text_6']), concat(formatDateTime(utcNow(), 'yyyyMMdd-HHmmssfff'), '_', substring(guid(), 0, 8)), triggerBody()?['text_6']), '.jpg')
+  ```
+
+  An invoice photo becomes e.g. `FU806_Invoice_3f2a…-….jpg` (its PhotoKey). A checklist photo becomes `FU806_Accessory_20261211-093015123_a1b2c3d4.jpg`.
+
+**C. Look for the file first**
+
+- [X] **6.** **+** → **SharePoint** → **Get file metadata using path**, rename it `Find_existing`. Site Address: the Fleet Operations site. File Path, as an expression:
+
+  ```text
+  concat('/Fleet Photos/', outputs('File_name'))
+  ```
+
+  The part before the file name must match the **Folder Path** your **Create file** step uses (open Create file and look; the 29 Nov export uses `/Fleet Photos`).
+
+**D. Condition: already saved?**
+
+*(Changed 14 Dec 2026: the first version of steps 7–9 used the expression `actions('Find_existing')?['status']` in the Condition, which Power Automate rejected as "invalid expression(s) for operation 'Already_saved'". If you built that version, fix it like this: delete the **Set variable** inside the Condition's **True** branch, and clear the Condition's left value. Then follow 7–9 below. Create file and the Set variable in the **False** branch stay as they are.)*
+
+- [X] **7.** Directly under `Find_existing` (above the Condition, not inside it): **+** → **Set variable**, rename it `Found_id`. Name `PhotoId`, Value: from **dynamic content** pick **ItemId** under *Find_existing* (it may show as *Get file metadata using path*). Check **Settings** → **Run after** → **Find_existing**: only **Is successful** ticked, so it only runs when the file is already there. If **Has failed** is ticked too, every new photo stops here with "The variable 'PhotoId' of type 'Integer' cannot be set to null or empty value" (14 Dec 2026).
+- [X] **8.** On the Condition `Already_saved`: Left value: from **dynamic content** → **Variables** → **PhotoId**. Operator **is greater than**. Right value: `0`. No typed expression is needed.
+- [X] **9.** On the Condition: **Settings** (or **⋯** → **Configure run after** in the classic designer) → **Run after**: it should now list **Found_id**. Tick **Is successful** *and* **Is skipped**, and untick everything else. `Found_id` is skipped when the file isn't there yet, and without this every new photo stops there. Leave the **True** branch empty: the file is already saved and `PhotoId` already holds its ID.
+- [X] **10.** **False** branch: drag your existing **Create file** into it (or delete it and add a new one with the same Site Address and Folder Path). Set:
+  - **File Name**: clear the box, then from **dynamic content** pick **Outputs** under *File_name* (the Compose from step 5). Don't type `outputs(...)`: if the Compose has any other name, Power Automate rejects it with "invalid expression(s) for … 'Create_file'" (14 Dec 2026). The Compose must sit **above** the Condition. If **Outputs** isn't offered, it's below.
+  - **File Content**: clear the box, then **fx** (Expression) → type it, with straight quotes, and **Add**: `base64ToBinary(triggerBody()?['file']?['contentBytes'])`. It refers only to the trigger, so step names don't matter here.
+  - **Still "invalid expression"?** On Create file: **⋯** → **Peek code** (classic designer) or the **Code view** tab (new designer). The `name` and `body` lines show what's really in each box. A name in `outputs('…')` that doesn't match a step, or curly quotes (‘ ’), is the fault.
+- [X] **11.** Still in **False**, under Create file: **+** → **Set variable**, Name `PhotoId`, Value: from **dynamic content** pick **ItemId** under *Create file*. Find_existing offers an **ItemId** too, and it's empty for a new photo: picking that one fails every new photo with "The variable 'PhotoId' of type 'Integer' cannot be set to null or empty value" right after Create file (14 Dec 2026). (Typed, it's `outputs('Create_file')?['body/ItemId']`, which only works if the step is named exactly Create file. A Create file that was deleted and added again is `Create_file_1`, and the typed version then fails with "invalid expression(s) for … 'Set_variable_1'" (14 Dec 2026). The step's real name is in its **Code view** / **Peek code**.)
+
+**E. File properties, then reply**
+
+- [X] **12.** Drag **Update file properties** below the Condition (not inside either branch). Change its **Id** to the expression `variables('PhotoId')`. Leave its other fields (Truck No., Photo Type, Item, RecordID, Source List, Run key, Stop key) as they are. It now runs for a found file too, which repairs a file whose properties failed last time.
+- [X] **13.** Below it: **+** → **Power Apps** → **Respond to a PowerApp or flow** → **+ Add an output** → **Number**. Title `ItemId` (exactly this; the app reads it as `itemid`), value as an expression: `variables('PhotoId')`.
+- [X] **14.** **Save**. The checker should show no errors.
+
+**F. Quick test in the flow**
+
+- [ ] **15.** Test from the app after Step 3 (a Power Apps trigger can't be tested by hand in the flow). In **Run history**, a new photo shows `Find_existing` as failed (expected), `Found_id` skipped and the **False** branch run, and the run as a whole as **Succeeded**. A resend of the same photo shows `Found_id` run and the **True** branch.
+
+**If a photo upload now shows an error in the app** where it didn't before, open the flow's **Run history**: the photo is still on the phone, and the failed run says why (e.g. throttling or a wrong Folder Path). Fix it, and the next **Upload now** sends it.
+
 ---
 
 ## Step 3: Power Apps Studio
@@ -351,6 +436,7 @@ The app doesn't call this flow; the SharePoint trigger starts it. So there's not
 - [ ] **3.** **Flows:** left bar → **Power Automate** (flow icon).
 
   - [ ] **1.** **SaveFleetPhotos:** first make sure step 2.1 is done and saved (the flow has the `RunKey` and `StopKey` inputs). Then **⋯** → **Remove from app**, then **+ Add flow** → **SaveFleetPhotos**. This re-reads its two new inputs. If the app still has the old version, scrRunSheet shows "Invalid number of arguments: received 8, expected 5-6".
+  - [ ] **2.** **After step 2.3 (11 Dec 2026):** remove and re-add **SaveFleetPhotos** again, so the app sees the `PhotoKey` input and the `ItemId` reply. If it isn't re-added, scrRunSheet and scrHome show "Name isn't valid. 'itemid' isn't recognized" or an error on `text_6`.
 
   The submission email flow isn't added to the app; SharePoint starts it.
 - [ ] **4.** **Screens:** paste each one in this order. After each, check that the formula checker (the ⚠ icon at the top) shows no errors before going on.
@@ -392,6 +478,8 @@ The app doesn't call this flow; the SharePoint trigger starts it. So there's not
   - [ ] Add stops with a number of invoices and take each invoice photo.
   - [ ] Turn signal back on → the photos upload → Submit → the trip and stops appear in SharePoint.
   - [ ] The submission email arrives with the invoice photos attached and a link to them in Fleet Photos.
+  - [ ] **Photo count (11 Dec 2026):** Fleet Photos has exactly one file per invoice photo for the run (filter on its Run key), and the trip's **NoofInvoicePhotos** matches. Retake one photo after it uploaded: a second file appears for that stop and invoice, and the email uses the newest.
+  - [ ] **Remove button:** as a driver, with a photo still waiting, **Remove sent runs from this phone** doesn't show. As a Reviewer/Admin it shows, and the second tap says how many photos it deletes.
 - [ ] **3.** **As a reviewer:**
   - [ ] Sign off a checklist, including **Cabin tilt** and **Underneath greasing**. Open a second checklist for the same truck in the same week: it shows "… inspection conducted on {date} by {name}".
   - [ ] Verify a run sheet.
@@ -403,18 +491,18 @@ The app doesn't call this flow; the SharePoint trigger starts it. So there's not
 
 ## Step 5: Waiting on others
 
-| From             | What                                                                                                                                       | Then                                                                                                                                                                                                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Pawan**  | Approval of the wording: [Fleet Checklist - item wording for approval.docx](<../official-docs/Fleet%20Checklist%20-%20item%20wording%20for%20approval.docx>) | Update `proposedName` in `scripts/checklist_items.json` for any changes, run `py -3 -I scripts/build_pretrip_screen.py screens`, then run `create_checklist_v2_columns.js` with `MODE = 'rename'`. No app paste is needed unless items were added or removed |
-| **Krish**  | The truck table (number, type, tyres, dates) and which items are Frozen-only                                                               | Import the table with `create_trucks_list.js` (1.3). Set `truckType` in `checklist_items.json`, regenerate, and paste `scrPreTrip` again                                                                                                                       |
-| **Office** | Each truck's COF, blower and truck service dates                                                                                           | Typed straight into GF Fleet Trucks                                                                                                                                                                                                                                    |
-| **Labels** | A photo of the COF and blower stickers, plus what your phone reads if they have a QR code or barcode                                       | Decides whether a "Scan" button can fill the dates (free) or would need AI Builder (premium)                                                                                                                                                                           |
-| **IT**     | Done 1 Dec: shared mailbox GFIF-Fleet Checklist (System.Application Full Access + Send As; owner Full Access). Still to confirm: System.Application's Edit on the Fleet Operations lists, and its sign-in | Move each flow to System.Application; **Send an email (V2)** with **From (Send as)** = GFIF-Fleet Checklist (PROJECT_HANDOVER 4.6) |
+| From             | What                                                                                                                                                                                                      | Then                                                                                                                                                                                                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Pawan**  | Approval of the wording: [Fleet Checklist - item wording for approval.docx](<../official-docs/Fleet%20Checklist%20-%20item%20wording%20for%20approval.docx>)                                               | Update `proposedName` in `scripts/checklist_items.json` for any changes, run `py -3 -I scripts/build_pretrip_screen.py screens`, then run `create_checklist_v2_columns.js` with `MODE = 'rename'`. No app paste is needed unless items were added or removed |
+| **Krish**  | The truck table (number, type, tyres, dates) and which items are Frozen-only                                                                                                                              | Import the table with `create_trucks_list.js` (1.3). Set `truckType` in `checklist_items.json`, regenerate, and paste `scrPreTrip` again                                                                                                                       |
+| **Office** | Each truck's COF, blower and truck service dates                                                                                                                                                          | Typed straight into GF Fleet Trucks                                                                                                                                                                                                                                    |
+| **Labels** | A photo of the COF and blower stickers, plus what your phone reads if they have a QR code or barcode                                                                                                      | Decides whether a "Scan" button can fill the dates (free) or would need AI Builder (premium)                                                                                                                                                                           |
+| **IT**     | Done 1 Dec: shared mailbox GFIF-Fleet Checklist (System.Application Full Access + Send As; owner Full Access). Still to confirm: System.Application's Edit on the Fleet Operations lists, and its sign-in | Move each flow to System.Application; **Send an email (V2)** with **From (Send as)** = GFIF-Fleet Checklist (PROJECT_HANDOVER 4.6)                                                                                                                         |
 
 ## Where things are documented
 
-| Topic                                | Document                                                                             |
-| ------------------------------------ | ------------------------------------------------------------------------------------ |
+| Topic                                | Document                                                                                |
+| ------------------------------------ | --------------------------------------------------------------------------------------- |
 | Lists, columns and flows (reference) | [PROJECT_HANDOVER.md](../../PROJECT_HANDOVER.md) §4 and "Meeting changes (23 Nov 2026)" |
 | Why things were decided              | [PROJECT_HISTORY.md](../../PROJECT_HISTORY.md)                                           |
 | Screen and naming rules              | [CLAUDE.md](../../CLAUDE.md)                                                             |

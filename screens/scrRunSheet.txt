@@ -36,7 +36,7 @@ Screens:
                     ctxInvBalanced: If(ok && !IsBlank(d.InvBalanced), d.InvBalanced = "Yes", Blank()),
                     ctxStopKey: If(ok && !IsBlank(d.StopKey), d.StopKey,
                         With({o: First(Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !(StopKey in colRunStops.LocalKey)))}, Coalesce(o.StopKey, Text(GUID()))))});
-                If(ok && (!IsBlank(d.Dest) || !IsBlank(d.Arrive)), Notify("Carrying on where you left off.", NotificationType.Information))));
+                If(ok && (!IsBlank(d.Dest) || !IsBlank(d.Arrive)), Set(varPopup, {Kind: "Info", Msg: "Carrying on where you left off.", Detail: ""}))));
         Set(varRunDraft, Patch(varRunDraft, {StopKey: ctxStopKey}));
         UpdateContext({ctxTruckLocked: !IsBlank(varTruck), ctxSyncing: false, ctxSubmitting: false, ctxSyncError: "", ctxSyncDetail: "", ctxCamSlot: 0, ctxCamShot: Blank()});
         Reset(txtStopArriveHH);
@@ -103,7 +103,7 @@ Screens:
                         Height: =40
                         Icon: =Icon.ChevronLeft
                         OnSelect: |-
-                          =If(!IsBlank(varRunSheet), Notify("Your run is saved. Tap Run sheet on the home screen to carry on.", NotificationType.Information));
+                          =If(!IsBlank(varRunSheet), Set(varPopup, {Kind: "Info", Msg: "Your run is saved. Tap Run sheet on the home screen to carry on.", Detail: ""}));
                           Navigate(scrHome)
                         PaddingBottom: =8
                         PaddingLeft: =8
@@ -430,19 +430,30 @@ Screens:
                                     UpdateContext({ctxSyncing: true, ctxSyncError: "", ctxSyncDetail: ""});
                                     Clear(colSyncErrors);
                                     Clear(colSyncSent);
+                                    // Photos taken before 11 Dec 2026 have no PhotoKey: give them one and save it before sending, so every resend uses the same key
+                                    ClearCollect(colSyncKeyless, Filter(colInvoicePhotos, !Uploaded && IsBlank(PhotoKey)));
+                                    ForAll(colSyncKeyless As o,
+                                        UpdateIf(colInvoicePhotos, RunKey = o.RunKey && StopKey = o.StopKey && Slot = o.Slot && IsBlank(PhotoKey), {PhotoKey: Text(GUID())}));
+                                    If(!IsEmpty(colSyncKeyless), IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); true, false));
+                                    Clear(colSyncKeyless);
                                     ClearCollect(colPhotosToSync, Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !Uploaded && StopKey in colRunStops.LocalKey));
                                     ForAll(colPhotosToSync As p,
                                         With({s: LookUp(colRunStops, LocalKey = p.StopKey)},
                                             IfError(
-                                                'SaveFleetPhotos'.Run(
+                                                With({r: 'SaveFleetPhotos'.Run(
                                                     varRunSheet.Title,
                                                     "Invoice",
                                                     "Stop " & s.StopOrder & " · Invoice " & p.Slot,
                                                     Coalesce(s.ID, 0),
                                                     "Run Sheet Details",
-                                                    {file: {name: "invoice.jpg", contentBytes: p.Img}, text_4: p.RunKey, text_5: p.StopKey});
-                                                Patch(colInvoicePhotos, LookUp(colInvoicePhotos, RunKey = p.RunKey && StopKey = p.StopKey && Slot = p.Slot && !Uploaded), {Img: Blank(), Uploaded: true});
-                                                Collect(colSyncSent, {What: "Photo"}); true,
+                                                    {file: {name: "invoice.jpg", contentBytes: p.Img}, text_4: p.RunKey, text_5: p.StopKey, text_6: p.PhotoKey})},
+                                                    // Sent only when the flow replies with the saved file's ID (11 Dec 2026); otherwise the photo stays on the phone
+                                                    If(Coalesce(r.itemid, 0) > 0,
+                                                        UpdateIf(colInvoicePhotos, PhotoKey = p.PhotoKey, {Img: Blank(), Uploaded: true});
+                                                        Collect(colSyncSent, {What: "Photo"}); true,
+                                                        Collect(colSyncErrors, {
+                                                            Msg: "An invoice photo (stop " & s.StopOrder & ") didn't save. It's kept on this phone; tap Upload now to try again.",
+                                                            Detail: "The photo library didn't confirm the save."}); false)),
                                                 Collect(colSyncErrors, {
                                                     Msg: "Couldn't upload an invoice photo (stop " & s.StopOrder & "). Check your signal and tap Upload now.",
                                                     Detail: FirstError.Message}); false)));
@@ -2003,7 +2014,7 @@ Screens:
                         Items: =Sort(colRunStops, StopOrder, SortOrder.Descending)
                         OnSelect: |-
                           =If(!IsBlank(ThisItem.ID),
-                              Notify("This stop has already been sent and can't be changed. Tell your Team Leader if it's wrong.", NotificationType.Warning),
+                              Set(varPopup, {Kind: "Warning", Msg: "This stop has already been sent and can't be changed. Tell your Team Leader if it's wrong.", Detail: ""}),
                               UpdateContext({ctxEdit: ThisItem, ctxStopKey: ThisItem.LocalKey});
                               Set(varRunDraft, Patch(varRunDraft, {
                                   EditKey: ThisItem.LocalKey, StopKey: ThisItem.LocalKey,
@@ -2740,7 +2751,7 @@ Screens:
                           Set(varTruck, varRunSheet.Title);
                           ClearCollect(colLocalRun, varRunSheet);
                           IfError(SaveData(colLocalRun, "fcRunHeader"); true, false);
-                          Set(varToast, {Kind: "Success", Msg: If(ctxNewRun, "Run started. Add your first stop.", "Trip details saved.") & " It stays on this phone until you submit.", Detail: "", Id: Text(Now(), "hhmmssfff")});
+                          Set(varPopup, {Kind: "Success", Msg: If(ctxNewRun, "Run started. Add your first stop.", "Trip details saved.") & " It stays on this phone until you submit.", Detail: ""});
                           UpdateContext({ctxTab: "Stops"});
                           Set(varRunDraft, Patch(varRunDraft, {RunKey: varRunSheet.LocalKey, Tab: "Stops"}));
                           ClearCollect(colRunDraft, varRunDraft);
@@ -2854,7 +2865,7 @@ Screens:
                               RemoveIf(colInvoicePhotos, RunKey = varRunSheet.LocalKey && StopKey = rec.LocalKey && Slot > rec.NoofInvoices);
                               IfError(SaveData(colRunStops, "fcRunStops"); true, false);
                               IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); true, false);
-                              Set(varToast, {Kind: "Success", Msg: "Stop " & rec.StopOrder & If(Connection.Connected, " saved", " saved on this phone"), Detail: "", Id: Text(Now(), "hhmmssfff")}));
+                              Set(varPopup, {Kind: "Success", Msg: "Stop " & rec.StopOrder & If(Connection.Connected, " saved", " saved on this phone"), Detail: ""}));
                           UpdateContext({ctxEdit: Blank()});
                           UpdateContext({ctxStopKey: With({o: First(Filter(colInvoicePhotos, RunKey = varRunSheet.LocalKey && !(StopKey in colRunStops.LocalKey)))}, Coalesce(o.StopKey, Text(GUID())))});
                           Set(varRunDraft, Patch(varRunDraft, {EditKey: "", StopKey: ctxStopKey, Arrive: "", Dest: "", Ctns: "", StopInv: "", Temp: "", StartOp: "", CompleteOp: "", TimeOut: "", Cmt: ""}));
@@ -2939,12 +2950,12 @@ Screens:
                               Clear(colLocalRun);
                               Clear(colRunDraft);
                               IfError(SaveData(colLocalRun, "fcRunHeader"); SaveData(colRunStops, "fcRunStops"); SaveData(colRunDraft, "fcRunDraft"); true, false);
-                              Set(varToast, {Kind: "Success", Msg: If(Connection.Connected, "Run sheet submitted. It's uploading now, and you can start your next run.", "Run sheet submitted and saved on this phone. It uploads when you have signal."), Detail: "", Id: Text(Now(), "hhmmssfff")});
+                              Set(varPopup, {Kind: "Success", Msg: If(Connection.Connected, "Run sheet submitted. It's uploading now, and you can start your next run.", "Run sheet submitted and saved on this phone. It uploads when you have signal."), Detail: ""});
                               Navigate(scrHome),
                               RemoveIf(colQueueStops, RunKey = varRunSheet.LocalKey);
                               RemoveIf(colRunQueue, LocalKey = varRunSheet.LocalKey);
                               Set(varRunSheet, Patch(varRunSheet, {PendingSubmit: false}));
-                              Set(varToast, {Kind: "Error", Msg: "This phone is out of space, so the run sheet couldn't be submitted. Free up some space and tap Submit again.", Detail: "", Id: Text(Now(), "hhmmssfff")}))
+                              Set(varPopup, {Kind: "Error", Msg: "This phone is out of space, so the run sheet couldn't be submitted. Free up some space and tap Submit again.", Detail: ""}))
                         PressedBorderColor: =RGBA(0, 0, 0, 0)
                         PressedColor: =RGBA(255, 255, 255, 1)
                         PressedFill: =RGBA(0, 112, 112, 1)
@@ -3098,9 +3109,9 @@ Screens:
                               Height: =56
                               OnSelect: |-
                                 =RemoveIf(colInvoicePhotos, RunKey = varRunSheet.LocalKey && StopKey = ctxStopKey && Slot = ctxCamSlot);
-                                Collect(colInvoicePhotos, {RunKey: varRunSheet.LocalKey, StopKey: ctxStopKey, Slot: ctxCamSlot, Img: ctxCamShot, Uploaded: false});
+                                Collect(colInvoicePhotos, {RunKey: varRunSheet.LocalKey, StopKey: ctxStopKey, Slot: ctxCamSlot, Img: ctxCamShot, Uploaded: false, PhotoKey: Text(GUID())});
                                 UpdateContext({ctxCamSlot: 0, ctxCamShot: Blank()});
-                                IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); true, Notify("Photo kept, but this phone is running out of space to save it. Keep the app open until it uploads.", NotificationType.Warning))
+                                IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); true, Set(varPopup, {Kind: "Warning", Msg: "Photo kept, but this phone is running out of space to save it. Keep the app open until it uploads.", Detail: ""}); false)
                               RadiusBottomLeft: =10
                               RadiusBottomRight: =10
                               RadiusTopLeft: =10
@@ -3300,100 +3311,102 @@ Screens:
                         Text: ="Please wait and keep the app open."
                         Width: =Parent.Width - 40
                         Wrap: =true
-      - conRunSheetToast:
+      - conRunSheetPopup:
           Control: GroupContainer@1.5.0
-          Variant: AutoLayout
+          Variant: ManualLayout
           Properties:
-            BorderColor: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(8, 144, 144, 1))
-            BorderThickness: =2
-            DropShadow: =DropShadow.Bold
-            Fill: =RGBA(255, 255, 255, 1)
-            Height: =Max(64, conRunSheetToastText.Height + 20)
-            LayoutAlignItems: =LayoutAlignItems.Center
-            LayoutDirection: =LayoutDirection.Horizontal
-            LayoutGap: =10
-            PaddingBottom: =8
-            PaddingLeft: =14
-            PaddingRight: =4
-            PaddingTop: =8
-            RadiusBottomLeft: =14
-            RadiusBottomRight: =14
-            RadiusTopLeft: =14
-            RadiusTopRight: =14
-            Visible: =!IsBlank(varToast)
-            Width: =Min(Parent.Width - 32, 420)
-            X: =(Parent.Width - Self.Width) / 2
-            Y: =96
+            Height: =Parent.Height
+            Visible: =!IsBlank(varPopup)
+            Width: =Parent.Width
+            X: =0
+            Y: =0
           Children:
-            - icoRunSheetToastKind:
-                Control: Classic/Icon@2.5.0
+            - recRunSheetPopupShade:
+                Control: Rectangle@2.3.0
                 Properties:
-                  Color: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(46, 160, 67, 1))
-                  Height: =32
-                  Icon: =If(varToast.Kind = "Error", Icon.Error, Icon.CheckBadge)
-                  Width: =32
-            - conRunSheetToastText:
+                  BorderColor: =RGBA(0, 0, 0, 0)
+                  Fill: =RGBA(31, 41, 51, 0.55)
+                  Height: =Parent.Height
+                  Width: =Parent.Width
+                  X: =0
+                  Y: =0
+            - conRunSheetPopupCard:
                 Control: GroupContainer@1.5.0
                 Variant: AutoLayout
                 Properties:
-                  FillPortions: =1
-                  Height: =lblRunSheetToastMsg.Height + If(lblRunSheetToastDetail.Visible, lblRunSheetToastDetail.Height, 0)
+                  DropShadow: =DropShadow.Bold
+                  Fill: =RGBA(255, 255, 255, 1)
+                  Height: =48 + 40 + 12 + lblRunSheetPopupMsg.Height + If(lblRunSheetPopupDetail.Visible, 12 + lblRunSheetPopupDetail.Height, 0) + 12 + 56
+                  LayoutAlignItems: =LayoutAlignItems.Stretch
                   LayoutDirection: =LayoutDirection.Vertical
-                  LayoutGap: =0
-                  LayoutMinHeight: =16
-                  LayoutMinWidth: =0
+                  LayoutGap: =12
+                  PaddingBottom: =24
+                  PaddingLeft: =24
+                  PaddingRight: =24
+                  PaddingTop: =24
+                  RadiusBottomLeft: =12
+                  RadiusBottomRight: =12
+                  RadiusTopLeft: =12
+                  RadiusTopRight: =12
+                  Width: =Min(Parent.Width - 32, 400)
+                  X: =(Parent.Width - Self.Width) / 2
+                  Y: =(Parent.Height - Self.Height) / 2
                 Children:
-                  - lblRunSheetToastMsg:
+                  - icoRunSheetPopupKind:
+                      Control: Classic/Icon@2.5.0
+                      Properties:
+                        AlignInContainer: =AlignInContainer.Start
+                        Color: =Switch(varPopup.Kind, "Error", RGBA(196, 49, 75, 1), "Warning", RGBA(214, 150, 0, 1), "Info", RGBA(8, 144, 144, 1), RGBA(46, 160, 67, 1))
+                        Height: =40
+                        Icon: =Switch(varPopup.Kind, "Error", Icon.Error, "Warning", Icon.Warning, "Info", Icon.Information, Icon.CheckBadge)
+                        Width: =40
+                  - lblRunSheetPopupMsg:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
                         BorderStyle: =BorderStyle.None
-                        Color: =RGBA(31, 41, 51, 1)
+                        Color: =Switch(varPopup.Kind, "Error", RGBA(196, 49, 75, 1), "Warning", RGBA(156, 104, 0, 1), RGBA(0, 112, 112, 1))
                         Font: =Font.'Segoe UI'
-                        FontWeight: =FontWeight.Semibold
-                        Height: =28
-                        PaddingBottom: =2
+                        FontWeight: =FontWeight.Bold
+                        Height: =30
                         PaddingLeft: =0
-                        PaddingTop: =2
-                        Size: =14
-                        Text: =varToast.Msg
+                        Size: =17
+                        Text: =varPopup.Msg
                         Wrap: =true
-                  - lblRunSheetToastDetail:
+                  - lblRunSheetPopupDetail:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(96, 108, 118, 1)
                         Font: =Font.'Segoe UI'
-                        Height: =20
-                        PaddingBottom: =2
+                        Height: =24
                         PaddingLeft: =0
-                        PaddingTop: =0
-                        Size: =11
+                        Size: =12
                         Text: |-
-                          ="Details: " & varToast.Detail
-                        Visible: =!IsBlank(varToast.Detail)
+                          ="Details: " & varPopup.Detail
+                        Visible: =!IsBlank(varPopup.Detail)
                         Wrap: =true
-            - icoRunSheetToastClose:
-                Control: Classic/Icon@2.5.0
-                Properties:
-                  AccessibleLabel: ="Close"
-                  Color: =RGBA(96, 108, 118, 1)
-                  Height: =48
-                  Icon: =Icon.Cancel
-                  OnSelect: =Set(varToast, Blank())
-                  PaddingBottom: =14
-                  PaddingLeft: =14
-                  PaddingRight: =14
-                  PaddingTop: =14
-                  Tooltip: ="Close"
-                  Width: =48
-      - tmrRunSheetToast:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =false
-            Duration: =If(varToast.Kind = "Error", 6000, 3000)
-            OnTimerEnd: =Set(varToast, Blank())
-            Repeat: =false
-            Start: =!IsBlank(varToast)
-            Visible: =false
+                  - btnRunSheetPopupOK:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 0)
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(255, 255, 255, 1)
+                        Fill: =RGBA(8, 144, 144, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =56
+                        HoverBorderColor: =RGBA(0, 0, 0, 0)
+                        HoverColor: =RGBA(255, 255, 255, 1)
+                        HoverFill: =RGBA(0, 112, 112, 1)
+                        OnSelect: =Set(varPopup, Blank())
+                        PressedBorderColor: =RGBA(0, 0, 0, 0)
+                        PressedColor: =RGBA(255, 255, 255, 1)
+                        PressedFill: =RGBA(0, 112, 112, 1)
+                        RadiusBottomLeft: =10
+                        RadiusBottomRight: =10
+                        RadiusTopLeft: =10
+                        RadiusTopRight: =10
+                        Size: =15
+                        Text: ="OK"

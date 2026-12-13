@@ -179,10 +179,10 @@ Screens:
             NumberOfColumns: =1
             OnFailure: |-
               =UpdateContext({ctxSubmitting: false});
-              Set(varToast, {Kind: "Error", Msg: "Couldn't save the checklist. Your answers are kept on this phone. Check your signal and tap Submit again.", Detail: frmPreTrip.Error, Id: Text(Now(), "hhmmssfff")})
+              Set(varPopup, {Kind: "Error", Msg: "Couldn't save the checklist. Your answers are kept on this phone. Check your signal and tap Submit again.", Detail: frmPreTrip.Error})
             OnSuccess: |-
               =If(varReviewing,
-                  Set(varToast, {Kind: "Success", Msg: "Sign-off saved", Detail: "", Id: Text(Now(), "hhmmssfff")});
+                  Set(varPopup, {Kind: "Success", Msg: "Sign-off saved", Detail: ""});
                   Navigate(scrReview),
                   With({recId: frmPreTrip.LastSubmit.ID,
                         defects: Filter(
@@ -241,7 +241,7 @@ Screens:
                           Type: Coalesce(ThisRecord.Type, "Photo"), Item: Coalesce(ThisRecord.Item, ThisRecord.Type, "Photo"),
                           Img: ThisRecord.Img}));
                       IfError(SaveData(colPendingDefects, "fcCheckRetry"); SaveData(colPendingPhotos, "fcCheckRetryPhotos"); true, false);
-                      Set(varToast, {Kind: "Success", Msg: If(IsEmpty(colPendingPhotos), "Checklist saved", "Checklist saved. Photos are uploading in the background, you can carry on."), Detail: "", Id: Text(Now(), "hhmmssfff")}));
+                      Set(varPopup, {Kind: "Success", Msg: If(IsEmpty(colPendingPhotos), "Checklist saved", "Checklist saved. Photos are uploading in the background, you can carry on."), Detail: ""}));
                   Clear(colPhotos);
                   Clear(colDraft);
                   IfError(SaveData(colDraft, "fcCheckDraft"); SaveData(colPhotos, "fcCheckPhotos"); true, false);
@@ -13636,15 +13636,15 @@ Screens:
                         Height: =56
                         OnSelect: |-
                           =If(IsBlank(DataCardValue1.Selected.Value) || IsBlank(DataCardValue2.Selected.Value),
-                              Notify("Choose Approval For Delivery and Send For Repairs first.", NotificationType.Warning),
+                              Set(varPopup, {Kind: "Warning", Msg: "Choose Approval For Delivery and Send For Repairs first.", Detail: ""}),
                               IsBlank(varWeekTilt) && !DataCardValue103.Value && !chkCabTiltNo.Value,
-                              Notify("Answer " & DataCardKey103.Text & " first.", NotificationType.Warning),
+                              Set(varPopup, {Kind: "Warning", Msg: "Answer " & DataCardKey103.Text & " first.", Detail: ""}),
                               IsBlank(varWeekTilt) && chkCabTiltNo.Value && IsBlank(txtCabTiltCmt.Text),
-                              Notify("Add a comment for " & DataCardKey103.Text & ".", NotificationType.Warning),
+                              Set(varPopup, {Kind: "Warning", Msg: "Add a comment for " & DataCardKey103.Text & ".", Detail: ""}),
                               IsBlank(varWeekGrease) && !DataCardValue49.Value && !chkGreasingNo.Value,
-                              Notify("Answer " & DataCardKey49.Text & " first.", NotificationType.Warning),
+                              Set(varPopup, {Kind: "Warning", Msg: "Answer " & DataCardKey49.Text & " first.", Detail: ""}),
                               IsBlank(varWeekGrease) && chkGreasingNo.Value && IsBlank(txtGreasingCmt.Text),
-                              Notify("Add a comment for " & DataCardKey49.Text & ".", NotificationType.Warning),
+                              Set(varPopup, {Kind: "Warning", Msg: "Add a comment for " & DataCardKey49.Text & ".", Detail: ""}),
                               IfError(
                                   Patch('Fleet Checklist', LookUp('Fleet Checklist', ID = varCheck.ID), {
                                       field_52: DataCardValue1.Selected,
@@ -13662,9 +13662,9 @@ Screens:
                                       Patch('GF Fleet Checklist Defects', Defaults('GF Fleet Checklist Defects'), {
                                           Title: DataCardKey49.Text, ChecklistID: varCheck.ID, Truck: varCheck.field_1,
                                           ItemField: "field_44", Comment: txtGreasingCmt.Text}));
-                                  Set(varToast, {Kind: "Success", Msg: "Sign-off saved", Detail: "", Id: Text(Now(), "hhmmssfff")});
+                                  Set(varPopup, {Kind: "Success", Msg: "Sign-off saved", Detail: ""});
                                   Navigate(scrReview),
-                                  Set(varToast, {Kind: "Error", Msg: "Couldn't save the sign-off. Check your signal and tap Save sign-off again.", Detail: FirstError.Message, Id: Text(Now(), "hhmmssfff")})))
+                                  Set(varPopup, {Kind: "Error", Msg: "Couldn't save the sign-off. Check your signal and tap Save sign-off again.", Detail: FirstError.Message})))
                         Size: =15
                         Text: ="Save sign-off"
                         Visible: =varReviewing && ctxPage >= CountRows(colPages)
@@ -13751,100 +13751,102 @@ Screens:
                         Text: ="Please wait and keep the app open."
                         Width: =Parent.Width - 40
                         Wrap: =true
-      - conPreTripToast:
+      - conPreTripPopup:
           Control: GroupContainer@1.5.0
-          Variant: AutoLayout
+          Variant: ManualLayout
           Properties:
-            BorderColor: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(8, 144, 144, 1))
-            BorderThickness: =2
-            DropShadow: =DropShadow.Bold
-            Fill: =RGBA(255, 255, 255, 1)
-            Height: =Max(64, conPreTripToastText.Height + 20)
-            LayoutAlignItems: =LayoutAlignItems.Center
-            LayoutDirection: =LayoutDirection.Horizontal
-            LayoutGap: =10
-            PaddingBottom: =8
-            PaddingLeft: =14
-            PaddingRight: =4
-            PaddingTop: =8
-            RadiusBottomLeft: =14
-            RadiusBottomRight: =14
-            RadiusTopLeft: =14
-            RadiusTopRight: =14
-            Visible: =!IsBlank(varToast)
-            Width: =Min(Parent.Width - 32, 420)
-            X: =(Parent.Width - Self.Width) / 2
-            Y: =96
+            Height: =Parent.Height
+            Visible: =!IsBlank(varPopup)
+            Width: =Parent.Width
+            X: =0
+            Y: =0
           Children:
-            - icoPreTripToastKind:
-                Control: Classic/Icon@2.5.0
+            - recPreTripPopupShade:
+                Control: Rectangle@2.3.0
                 Properties:
-                  Color: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(46, 160, 67, 1))
-                  Height: =32
-                  Icon: =If(varToast.Kind = "Error", Icon.Error, Icon.CheckBadge)
-                  Width: =32
-            - conPreTripToastText:
+                  BorderColor: =RGBA(0, 0, 0, 0)
+                  Fill: =RGBA(31, 41, 51, 0.55)
+                  Height: =Parent.Height
+                  Width: =Parent.Width
+                  X: =0
+                  Y: =0
+            - conPreTripPopupCard:
                 Control: GroupContainer@1.5.0
                 Variant: AutoLayout
                 Properties:
-                  FillPortions: =1
-                  Height: =lblPreTripToastMsg.Height + If(lblPreTripToastDetail.Visible, lblPreTripToastDetail.Height, 0)
+                  DropShadow: =DropShadow.Bold
+                  Fill: =RGBA(255, 255, 255, 1)
+                  Height: =48 + 40 + 12 + lblPreTripPopupMsg.Height + If(lblPreTripPopupDetail.Visible, 12 + lblPreTripPopupDetail.Height, 0) + 12 + 56
+                  LayoutAlignItems: =LayoutAlignItems.Stretch
                   LayoutDirection: =LayoutDirection.Vertical
-                  LayoutGap: =0
-                  LayoutMinHeight: =16
-                  LayoutMinWidth: =0
+                  LayoutGap: =12
+                  PaddingBottom: =24
+                  PaddingLeft: =24
+                  PaddingRight: =24
+                  PaddingTop: =24
+                  RadiusBottomLeft: =12
+                  RadiusBottomRight: =12
+                  RadiusTopLeft: =12
+                  RadiusTopRight: =12
+                  Width: =Min(Parent.Width - 32, 400)
+                  X: =(Parent.Width - Self.Width) / 2
+                  Y: =(Parent.Height - Self.Height) / 2
                 Children:
-                  - lblPreTripToastMsg:
+                  - icoPreTripPopupKind:
+                      Control: Classic/Icon@2.5.0
+                      Properties:
+                        AlignInContainer: =AlignInContainer.Start
+                        Color: =Switch(varPopup.Kind, "Error", RGBA(196, 49, 75, 1), "Warning", RGBA(214, 150, 0, 1), "Info", RGBA(8, 144, 144, 1), RGBA(46, 160, 67, 1))
+                        Height: =40
+                        Icon: =Switch(varPopup.Kind, "Error", Icon.Error, "Warning", Icon.Warning, "Info", Icon.Information, Icon.CheckBadge)
+                        Width: =40
+                  - lblPreTripPopupMsg:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
                         BorderStyle: =BorderStyle.None
-                        Color: =RGBA(31, 41, 51, 1)
+                        Color: =Switch(varPopup.Kind, "Error", RGBA(196, 49, 75, 1), "Warning", RGBA(156, 104, 0, 1), RGBA(0, 112, 112, 1))
                         Font: =Font.'Segoe UI'
-                        FontWeight: =FontWeight.Semibold
-                        Height: =28
-                        PaddingBottom: =2
+                        FontWeight: =FontWeight.Bold
+                        Height: =30
                         PaddingLeft: =0
-                        PaddingTop: =2
-                        Size: =14
-                        Text: =varToast.Msg
+                        Size: =17
+                        Text: =varPopup.Msg
                         Wrap: =true
-                  - lblPreTripToastDetail:
+                  - lblPreTripPopupDetail:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(96, 108, 118, 1)
                         Font: =Font.'Segoe UI'
-                        Height: =20
-                        PaddingBottom: =2
+                        Height: =24
                         PaddingLeft: =0
-                        PaddingTop: =0
-                        Size: =11
+                        Size: =12
                         Text: |-
-                          ="Details: " & varToast.Detail
-                        Visible: =!IsBlank(varToast.Detail)
+                          ="Details: " & varPopup.Detail
+                        Visible: =!IsBlank(varPopup.Detail)
                         Wrap: =true
-            - icoPreTripToastClose:
-                Control: Classic/Icon@2.5.0
-                Properties:
-                  AccessibleLabel: ="Close"
-                  Color: =RGBA(96, 108, 118, 1)
-                  Height: =48
-                  Icon: =Icon.Cancel
-                  OnSelect: =Set(varToast, Blank())
-                  PaddingBottom: =14
-                  PaddingLeft: =14
-                  PaddingRight: =14
-                  PaddingTop: =14
-                  Tooltip: ="Close"
-                  Width: =48
-      - tmrPreTripToast:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =false
-            Duration: =If(varToast.Kind = "Error", 6000, 3000)
-            OnTimerEnd: =Set(varToast, Blank())
-            Repeat: =false
-            Start: =!IsBlank(varToast)
-            Visible: =false
+                  - btnPreTripPopupOK:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 0)
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(255, 255, 255, 1)
+                        Fill: =RGBA(8, 144, 144, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =56
+                        HoverBorderColor: =RGBA(0, 0, 0, 0)
+                        HoverColor: =RGBA(255, 255, 255, 1)
+                        HoverFill: =RGBA(0, 112, 112, 1)
+                        OnSelect: =Set(varPopup, Blank())
+                        PressedBorderColor: =RGBA(0, 0, 0, 0)
+                        PressedColor: =RGBA(255, 255, 255, 1)
+                        PressedFill: =RGBA(0, 112, 112, 1)
+                        RadiusBottomLeft: =10
+                        RadiusBottomRight: =10
+                        RadiusTopLeft: =10
+                        RadiusTopRight: =10
+                        Size: =15
+                        Text: ="OK"

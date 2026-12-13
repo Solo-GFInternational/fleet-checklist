@@ -4,7 +4,7 @@ Screens:
       Fill: =RGBA(243, 246, 246, 1)
       LoadingSpinnerColor: =RGBA(8, 144, 144, 1)
       OnVisible: |-
-        =Set(varAppVersion, "2 Dec 2026");  // App version: bump on every Publish (shown at the bottom of Home by lblHomeVersion)
+        =Set(varAppVersion, "14 Dec 2026");  // App version: bump on every Publish (shown at the bottom of Home by lblHomeVersion)
         If(Connection.Connected,
             With({u:LookUp('GF Fleet Checklist App Users', UserEmail = Lower(User().Email))},
                 Set(varRole, If(!IsBlank(u) && u.ActiveYN, u.AppRole.Value, "None")));
@@ -87,18 +87,29 @@ Screens:
             Clear(colRetryDefects);
             IfError(SaveData(colPendingDefects, "fcCheckRetry"); true, false);
             ClearCollect(colRetryPhotos, colPendingPhotos);
+            Clear(colCheckUploadErrors);
             ForAll(colRetryPhotos As p,
                 IfError(
-                    'SaveFleetPhotos'.Run(p.Truck, p.Type, p.Item, p.RecId, "Fleet Checklist",
-                        {file: {name: "photo.jpg", contentBytes: p.Img}});
-                    Remove(colPendingPhotos, LookUp(colPendingPhotos, RecId = p.RecId && Type = p.Type && Item = p.Item));
-                    IfError(SaveData(colPendingPhotos, "fcCheckRetryPhotos"); true, false); true,
-                    false));
+                    // PhotoKey (14 Dec 2026): the same for every try of this photo (checklist ID, type, item letters and digits),
+                    // so a resend after a lost reply finds the file the flow already saved instead of adding a second copy
+                    With({r: 'SaveFleetPhotos'.Run(p.Truck, p.Type, p.Item, p.RecId, "Fleet Checklist",
+                        {file: {name: "photo.jpg", contentBytes: p.Img},
+                         text_6: "C" & p.RecId & "-" & p.Type & "-" & Concat(Sequence(Len(p.Item)), With({ch: Mid(p.Item, Value, 1)}, If(IsMatch(ch, "[A-Za-z0-9]"), ch, "")))})},
+                        // Removed from the queue only when the flow replies with the saved file's ID (11 Dec 2026)
+                        If(Coalesce(r.itemid, 0) > 0,
+                            Remove(colPendingPhotos, LookUp(colPendingPhotos, RecId = p.RecId && Type = p.Type && Item = p.Item));
+                            IfError(SaveData(colPendingPhotos, "fcCheckRetryPhotos"); true, false); true,
+                            Collect(colCheckUploadErrors, {Item: p.Item, Detail: "The photo library didn't confirm the save."}); false)),
+                    Collect(colCheckUploadErrors, {Item: p.Item, Detail: FirstError.Message}); false));
             Clear(colRetryPhotos);
             Set(varUploading, false);
             If(IsEmpty(colPendingDefects) && IsEmpty(colPendingPhotos),
-                If(varUploadTotal > 0, Set(varToast, {Kind: "Success", Msg: "All checklist photos are uploaded", Detail: "", Id: Text(Now(), "hhmmssfff")})),
-                Notify("Some photos didn't upload. They're kept on this phone and will send next time you open the app with signal.", NotificationType.Warning)));
+                If(varUploadTotal > 0, Set(varPopup, {Kind: "Success", Msg: "All checklist photos are uploaded", Detail: ""})),
+                Set(varPopup, {Kind: "Warning",
+                    Msg: If(IsEmpty(colPendingPhotos), "Some defects didn't upload.",
+                        CountRows(colPendingPhotos) & " of " & varUploadTotal & " photos didn't upload.") &
+                        " They're kept on this phone and will send next time you open the app with signal.",
+                    Detail: If(IsEmpty(colCheckUploadErrors), "", First(colCheckUploadErrors).Item & ": " & First(colCheckUploadErrors).Detail)})));
         // Submitted run sheets upload in the background (btnHomeRunUpload)
         If(Connection.Connected && !varRunUploading && !IsEmpty(colRunQueue), Select(btnHomeRunUpload))
     Children:
@@ -433,7 +444,7 @@ Screens:
                                           Clear(colPhotos);
                                           IfError(SaveData(colDraft, "fcCheckDraft"); SaveData(colPhotos, "fcCheckPhotos"); true, false);
                                           UpdateContext({ctxConfirmDiscard: false});
-                                          Notify("Unfinished checklist discarded", NotificationType.Information),
+                                          Set(varPopup, {Kind: "Info", Msg: "Unfinished checklist discarded", Detail: ""}),
                                           UpdateContext({ctxConfirmDiscard: true}))
                                     PressedBorderColor: =RGBA(0, 112, 112, 1)
                                     PressedColor: =RGBA(0, 112, 112, 1)
@@ -669,14 +680,25 @@ Screens:
                                     Clear(colRunSyncErrors);
                                     Clear(colRunSent);
                                     // 1. invoice photos (they carry RunKey / StopKey, so they don't wait for the trip or stops)
+                                    // Photos taken before 11 Dec 2026 have no PhotoKey: give them one and save it before sending, so every resend uses the same key
+                                    ClearCollect(colQKeyless, Filter(colInvoicePhotos, !Uploaded && IsBlank(PhotoKey)));
+                                    ForAll(colQKeyless As o,
+                                        UpdateIf(colInvoicePhotos, RunKey = o.RunKey && StopKey = o.StopKey && Slot = o.Slot && IsBlank(PhotoKey), {PhotoKey: Text(GUID())}));
+                                    If(!IsEmpty(colQKeyless), IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); true, false));
+                                    Clear(colQKeyless);
                                     ClearCollect(colQPhotos, Filter(colInvoicePhotos, RunKey in colRunQueue.LocalKey && !Uploaded && StopKey in colQueueStops.LocalKey));
                                     ForAll(colQPhotos As p,
                                         With({s: LookUp(colQueueStops, LocalKey = p.StopKey), t: LookUp(colRunQueue, LocalKey = p.RunKey)},
                                             IfError(
-                                                'SaveFleetPhotos'.Run(t.Title, "Invoice", "Stop " & s.StopOrder & " · Invoice " & p.Slot, Coalesce(s.ID, 0), "Run Sheet Details",
-                                                    {file: {name: "invoice.jpg", contentBytes: p.Img}, text_4: p.RunKey, text_5: p.StopKey});
-                                                Patch(colInvoicePhotos, LookUp(colInvoicePhotos, RunKey = p.RunKey && StopKey = p.StopKey && Slot = p.Slot && !Uploaded), {Img: Blank(), Uploaded: true});
-                                                Collect(colRunSent, {What: "Photo"}); true,
+                                                With({r: 'SaveFleetPhotos'.Run(t.Title, "Invoice", "Stop " & s.StopOrder & " · Invoice " & p.Slot, Coalesce(s.ID, 0), "Run Sheet Details",
+                                                    {file: {name: "invoice.jpg", contentBytes: p.Img}, text_4: p.RunKey, text_5: p.StopKey, text_6: p.PhotoKey})},
+                                                    // Sent only when the flow replies with the saved file's ID (11 Dec 2026); otherwise the photo stays on the phone
+                                                    If(Coalesce(r.itemid, 0) > 0,
+                                                        UpdateIf(colInvoicePhotos, PhotoKey = p.PhotoKey, {Img: Blank(), Uploaded: true});
+                                                        Collect(colRunSent, {What: "Photo"}); true,
+                                                        Collect(colRunSyncErrors, {
+                                                            Msg: "An invoice photo (stop " & s.StopOrder & ", " & t.Title & ") didn't save. It's kept on this phone; tap Upload now to try again.",
+                                                            Detail: "The photo library didn't confirm the save."}); false)),
                                                 Collect(colRunSyncErrors, {
                                                     Msg: "Couldn't upload an invoice photo (stop " & s.StopOrder & ", " & t.Title & "). Check your signal and tap Upload now.",
                                                     Detail: FirstError.Message}); false)));
@@ -771,7 +793,7 @@ Screens:
                                         ClearCollect(colRunLastUpload, {At: varRunLastUpload});
                                         IfError(SaveData(colRunLastUpload, "fcRunLastUpload"); true, false));
                                     Set(varRunUploading, false);
-                                    If(!IsEmpty(colQDone), Set(varToast, {Kind: "Success", Msg: If(CountRows(colQDone) = 1, "Run sheet", CountRows(colQDone) & " run sheets") & " uploaded. Thank you.", Detail: "", Id: Text(Now(), "hhmmssfff")})))
+                                    If(!IsEmpty(colQDone), Set(varPopup, {Kind: "Success", Msg: If(CountRows(colQDone) = 1, "Run sheet", CountRows(colQDone) & " run sheets") & " uploaded. Thank you.", Detail: ""})))
                               Text: |-
                                 =If(varRunUploading, "Uploading…", "Upload now")
                         - btnHomeRunClear:
@@ -800,21 +822,31 @@ Screens:
                               RadiusTopLeft: =10
                               RadiusTopRight: =10
                               Size: =14
-                              Visible: =!varRunUploading && !IsEmpty(Filter(colRunQueue As q, !IsBlank(q.ID) && IsEmpty(Filter(colQueueStops, RunKey = q.LocalKey && IsBlank(ID)))))
+                              Visible: |-
+                                =!varRunUploading && !IsEmpty(Filter(colRunQueue As q, !IsBlank(q.ID) && IsEmpty(Filter(colQueueStops, RunKey = q.LocalKey && IsBlank(ID))) &&
+                                    (varRole in ["Reviewer", "Admin"] || IsEmpty(Filter(colInvoicePhotos, RunKey = q.LocalKey && !Uploaded)))))
                               OnSelect: |-
                                 =If(!ctxConfirmClear,
                                     UpdateContext({ctxConfirmClear: true}),
-                                    // Only runs whose trip and stops are already in SharePoint: what's lost is the photos still on the phone
-                                    ClearCollect(colQDone, Filter(colRunQueue As q, !IsBlank(q.ID) && IsEmpty(Filter(colQueueStops, RunKey = q.LocalKey && IsBlank(ID)))));
-                                    ForAll(colQDone As d,
-                                        RemoveIf(colInvoicePhotos, RunKey = d.LocalKey);
-                                        RemoveIf(colQueueStops, RunKey = d.LocalKey);
-                                        RemoveIf(colRunQueue, LocalKey = d.LocalKey));
-                                    IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); SaveData(colQueueStops, "fcQueueStops"); SaveData(colRunQueue, "fcRunQueue"); true, false);
-                                    UpdateContext({ctxConfirmClear: false});
-                                    Notify("Removed from this phone. The trip and stops are in SharePoint.", NotificationType.Information))
+                                    // Only runs whose trip and stops are already in SharePoint. A run with invoice photos still waiting can only be
+                                    // removed by a Reviewer or Admin (11 Dec 2026), because those photos are deleted with it.
+                                    ClearCollect(colQDone, Filter(colRunQueue As q, !IsBlank(q.ID) && IsEmpty(Filter(colQueueStops, RunKey = q.LocalKey && IsBlank(ID))) &&
+                                        (varRole in ["Reviewer", "Admin"] || IsEmpty(Filter(colInvoicePhotos, RunKey = q.LocalKey && !Uploaded)))));
+                                    With({lost: CountRows(Filter(colInvoicePhotos, RunKey in colQDone.LocalKey && !Uploaded))},
+                                        ForAll(colQDone As d,
+                                            RemoveIf(colInvoicePhotos, RunKey = d.LocalKey);
+                                            RemoveIf(colQueueStops, RunKey = d.LocalKey);
+                                            RemoveIf(colRunQueue, LocalKey = d.LocalKey));
+                                        IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); SaveData(colQueueStops, "fcQueueStops"); SaveData(colRunQueue, "fcRunQueue"); true, false);
+                                        UpdateContext({ctxConfirmClear: false});
+                                        Set(varPopup, If(lost > 0,
+                                            {Kind: "Warning", Msg: "Removed from this phone. " & lost & If(lost = 1, " invoice photo that hadn't uploaded was", " invoice photos that hadn't uploaded were") & " deleted, so check the run in Fleet Photos.", Detail: ""},
+                                            {Kind: "Info", Msg: "Removed from this phone. The trip and stops are in SharePoint.", Detail: ""}))))
                               Text: |-
-                                =If(ctxConfirmClear, "Tap again to remove (unsent photos are lost)", "Remove sent runs from this phone")
+                                =If(ctxConfirmClear,
+                                    With({n: CountRows(Filter(colInvoicePhotos, !Uploaded && varRole in ["Reviewer", "Admin"] && RunKey in Filter(colRunQueue As q, !IsBlank(q.ID) && IsEmpty(Filter(colQueueStops, RunKey = q.LocalKey && IsBlank(ID)))).LocalKey))},
+                                        If(n > 0, "Tap again: deletes " & n & If(n = 1, " unsent photo", " unsent photos"), "Tap again to remove")),
+                                    "Remove sent runs from this phone")
                   - lblHomeUploading:
                       Control: Label@2.5.1
                       Properties:
@@ -969,7 +1001,7 @@ Screens:
                                   PlugInTemp: Value(""),
                                   BalanceQty: Value(""),
                                   InvoiceBalanced: false}, Blank())));
-                          If(!IsBlank(varRunSheet), Notify("Carrying on with your run for " & varRunSheet.Title, NotificationType.Information));
+                          If(!IsBlank(varRunSheet), Set(varPopup, {Kind: "Info", Msg: "Carrying on with your run for " & varRunSheet.Title, Detail: ""}));
                           Navigate(scrRunSheet)
                         PressedBorderColor: =RGBA(0, 112, 112, 1)
                         PressedColor: =RGBA(0, 112, 112, 1)
@@ -1144,100 +1176,102 @@ Screens:
                         RadiusTopRight: =10
                         Size: =15
                         Text: ="OK"
-      - conHomeToast:
+      - conHomePopup:
           Control: GroupContainer@1.5.0
-          Variant: AutoLayout
+          Variant: ManualLayout
           Properties:
-            BorderColor: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(8, 144, 144, 1))
-            BorderThickness: =2
-            DropShadow: =DropShadow.Bold
-            Fill: =RGBA(255, 255, 255, 1)
-            Height: =Max(64, conHomeToastText.Height + 20)
-            LayoutAlignItems: =LayoutAlignItems.Center
-            LayoutDirection: =LayoutDirection.Horizontal
-            LayoutGap: =10
-            PaddingBottom: =8
-            PaddingLeft: =14
-            PaddingRight: =4
-            PaddingTop: =8
-            RadiusBottomLeft: =14
-            RadiusBottomRight: =14
-            RadiusTopLeft: =14
-            RadiusTopRight: =14
-            Visible: =!IsBlank(varToast)
-            Width: =Min(Parent.Width - 32, 420)
-            X: =(Parent.Width - Self.Width) / 2
-            Y: =96
+            Height: =Parent.Height
+            Visible: =!IsBlank(varPopup)
+            Width: =Parent.Width
+            X: =0
+            Y: =0
           Children:
-            - icoHomeToastKind:
-                Control: Classic/Icon@2.5.0
+            - recHomePopupShade:
+                Control: Rectangle@2.3.0
                 Properties:
-                  Color: =If(varToast.Kind = "Error", RGBA(196, 49, 75, 1), RGBA(46, 160, 67, 1))
-                  Height: =32
-                  Icon: =If(varToast.Kind = "Error", Icon.Error, Icon.CheckBadge)
-                  Width: =32
-            - conHomeToastText:
+                  BorderColor: =RGBA(0, 0, 0, 0)
+                  Fill: =RGBA(31, 41, 51, 0.55)
+                  Height: =Parent.Height
+                  Width: =Parent.Width
+                  X: =0
+                  Y: =0
+            - conHomePopupCard:
                 Control: GroupContainer@1.5.0
                 Variant: AutoLayout
                 Properties:
-                  FillPortions: =1
-                  Height: =lblHomeToastMsg.Height + If(lblHomeToastDetail.Visible, lblHomeToastDetail.Height, 0)
+                  DropShadow: =DropShadow.Bold
+                  Fill: =RGBA(255, 255, 255, 1)
+                  Height: =48 + 40 + 12 + lblHomePopupMsg.Height + If(lblHomePopupDetail.Visible, 12 + lblHomePopupDetail.Height, 0) + 12 + 56
+                  LayoutAlignItems: =LayoutAlignItems.Stretch
                   LayoutDirection: =LayoutDirection.Vertical
-                  LayoutGap: =0
-                  LayoutMinHeight: =16
-                  LayoutMinWidth: =0
+                  LayoutGap: =12
+                  PaddingBottom: =24
+                  PaddingLeft: =24
+                  PaddingRight: =24
+                  PaddingTop: =24
+                  RadiusBottomLeft: =12
+                  RadiusBottomRight: =12
+                  RadiusTopLeft: =12
+                  RadiusTopRight: =12
+                  Width: =Min(Parent.Width - 32, 400)
+                  X: =(Parent.Width - Self.Width) / 2
+                  Y: =(Parent.Height - Self.Height) / 2
                 Children:
-                  - lblHomeToastMsg:
+                  - icoHomePopupKind:
+                      Control: Classic/Icon@2.5.0
+                      Properties:
+                        AlignInContainer: =AlignInContainer.Start
+                        Color: =Switch(varPopup.Kind, "Error", RGBA(196, 49, 75, 1), "Warning", RGBA(214, 150, 0, 1), "Info", RGBA(8, 144, 144, 1), RGBA(46, 160, 67, 1))
+                        Height: =40
+                        Icon: =Switch(varPopup.Kind, "Error", Icon.Error, "Warning", Icon.Warning, "Info", Icon.Information, Icon.CheckBadge)
+                        Width: =40
+                  - lblHomePopupMsg:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
                         BorderStyle: =BorderStyle.None
-                        Color: =RGBA(31, 41, 51, 1)
+                        Color: =Switch(varPopup.Kind, "Error", RGBA(196, 49, 75, 1), "Warning", RGBA(156, 104, 0, 1), RGBA(0, 112, 112, 1))
                         Font: =Font.'Segoe UI'
-                        FontWeight: =FontWeight.Semibold
-                        Height: =28
-                        PaddingBottom: =2
+                        FontWeight: =FontWeight.Bold
+                        Height: =30
                         PaddingLeft: =0
-                        PaddingTop: =2
-                        Size: =14
-                        Text: =varToast.Msg
+                        Size: =17
+                        Text: =varPopup.Msg
                         Wrap: =true
-                  - lblHomeToastDetail:
+                  - lblHomePopupDetail:
                       Control: Label@2.5.1
                       Properties:
                         AutoHeight: =true
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(96, 108, 118, 1)
                         Font: =Font.'Segoe UI'
-                        Height: =20
-                        PaddingBottom: =2
+                        Height: =24
                         PaddingLeft: =0
-                        PaddingTop: =0
-                        Size: =11
+                        Size: =12
                         Text: |-
-                          ="Details: " & varToast.Detail
-                        Visible: =!IsBlank(varToast.Detail)
+                          ="Details: " & varPopup.Detail
+                        Visible: =!IsBlank(varPopup.Detail)
                         Wrap: =true
-            - icoHomeToastClose:
-                Control: Classic/Icon@2.5.0
-                Properties:
-                  AccessibleLabel: ="Close"
-                  Color: =RGBA(96, 108, 118, 1)
-                  Height: =48
-                  Icon: =Icon.Cancel
-                  OnSelect: =Set(varToast, Blank())
-                  PaddingBottom: =14
-                  PaddingLeft: =14
-                  PaddingRight: =14
-                  PaddingTop: =14
-                  Tooltip: ="Close"
-                  Width: =48
-      - tmrHomeToast:
-          Control: Timer@2.1.0
-          Properties:
-            AutoStart: =false
-            Duration: =If(varToast.Kind = "Error", 6000, 3000)
-            OnTimerEnd: =Set(varToast, Blank())
-            Repeat: =false
-            Start: =!IsBlank(varToast)
-            Visible: =false
+                  - btnHomePopupOK:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 0)
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(255, 255, 255, 1)
+                        Fill: =RGBA(8, 144, 144, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =56
+                        HoverBorderColor: =RGBA(0, 0, 0, 0)
+                        HoverColor: =RGBA(255, 255, 255, 1)
+                        HoverFill: =RGBA(0, 112, 112, 1)
+                        OnSelect: =Set(varPopup, Blank())
+                        PressedBorderColor: =RGBA(0, 0, 0, 0)
+                        PressedColor: =RGBA(255, 255, 255, 1)
+                        PressedFill: =RGBA(0, 112, 112, 1)
+                        RadiusBottomLeft: =10
+                        RadiusBottomRight: =10
+                        RadiusTopLeft: =10
+                        RadiusTopRight: =10
+                        Size: =15
+                        Text: ="OK"
