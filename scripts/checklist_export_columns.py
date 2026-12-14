@@ -12,7 +12,8 @@ Layout (Krish Kumar's email, 1 Dec 2026): one row per checklist.
 (from the GF Fleet Checklist Defects list). Cells answered No are shown red by the template.
 
 Each column is a dict: header, kind, field (SharePoint internal name, or None for a computed
-column). kind: id, created, text, number, km, date, yesno, choice, count, failed, comments.
+column). kind: id, created, text, number, km, date, yesno, choice, choiceOther, count, failed, comments.
+choiceOther: a Choice column whose "Other" carries details in the text column named by 'other'.
 """
 import json
 import os
@@ -22,7 +23,8 @@ HEADER_FIELDS = ('field_1', 'field_2', 'field_3')       # Truck number, Driver n
 OTHER_COMMENTS = 'field_51'
 SIGNOFF = [
     {'header': 'Approval For Delivery', 'kind': 'choice', 'field': 'field_52'},
-    {'header': 'Send For Repairs', 'kind': 'choice', 'field': 'field_53'},
+    # "Other" (14 Dec 2026) is shown with its details: "Other: <SendForRepairsOther>"
+    {'header': 'Send For Repairs', 'kind': 'choiceOther', 'field': 'field_53', 'other': 'SendForRepairsOther'},
     {'header': 'Date Of Declaration', 'kind': 'date', 'field': 'field_55'},
     {'header': 'Manager Name', 'kind': 'text', 'field': 'field_54'},
 ]

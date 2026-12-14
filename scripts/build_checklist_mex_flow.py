@@ -33,13 +33,15 @@ Steps the package adds or changes (in run order):
   Defect_rows          Select: one red table row (item, driver's comment) per item answered No
   Defects_html         Compose: "Defects: N" + the red table, or a green "No defects" line,
                        plus the driver's remarks when there are any
+  Send_for_repairs_text  Compose: the Send For Repairs value, "Other: <details>" for Other
   Checklist_row        Compose: the CSV row, columns as above
   Create_CSV_table     the attachment
   Excel_row            Compose: the same row as a {header: value} object, ready for a manual
                        Excel Online "Add a row into a table" step (PROJECT_HANDOVER.md 4.5d)
   Final_CSV, Send_an_email_(V2), Update_item
 The email body gets Defects_html at the top (after the opening paragraph) in place of its old
-"Items answered No" row; To, CC, Subject and the rest of the body are kept as exported.
+"Items answered No" row, and its "Send for repairs" value comes from Send_for_repairs_text; To, CC,
+Subject and the rest of the body are kept as exported.
 No new connector is added (hand-made packages with new connectors were refused on import): the
 .xlsx attachment with red cells is added by hand in the designer, see PROJECT_HANDOVER.md 4.5d.
 Steps added by hand between Final_CSV and the email (that .xlsx part) are kept as exported, so the
@@ -189,12 +191,19 @@ def main():
     # 5. the spreadsheet row, columns from checklist_export_columns.py
     computed = {'count': "@{outputs('Defects_count')}", 'failed': "@{outputs('Failed_items')}",
                 'comments': "@{outputs('Driver_comments')}"}
-    row = {}
+    row, after = {}, 'Defects_html'
+    for c in cols:
+        if c['kind'] == 'choiceOther':   # Send For Repairs: "Other: <details>" (14 Dec 2026)
+            v, o = f"triggerOutputs()?['body/{c['field']}/Value']", f"triggerOutputs()?['body/{c['other']}']"
+            acts['Send_for_repairs_text'] = compose(
+                f"@if(equals({v}, 'Other'), concat('Other: ', trim(coalesce({o}, ''))), coalesce({v}, ''))", after)
+            after = 'Send_for_repairs_text'
     for c in cols:
         k = c['kind']
         row[c['header']] = (computed[k] if k in computed else submitted if k == 'created'
+                            else "@{outputs('Send_for_repairs_text')}" if k == 'choiceOther'
                             else value_expr(c['field'], 'number' if k == 'id' else k))
-    acts['Checklist_row'] = compose([row], 'Defects_html')
+    acts['Checklist_row'] = compose([row], after)
     acts['Create_CSV_table'] = dict(old['Create_CSV_table'], runAfter={'Checklist_row': ['Succeeded']})
     acts['Excel_row'] = compose("@first(outputs('Checklist_row'))", 'Create_CSV_table')
     acts['Final_CSV'] = dict(old['Final_CSV'], runAfter={'Excel_row': ['Succeeded']})
@@ -222,6 +231,9 @@ def main():
         body, n = re.subn(r'(\r?\n)(<table)', r"\1@{outputs('Defects_html')}\1\2", body, count=1)
         if n != 1:
             raise SystemExit('could not find the details table in the email body')
+    # the body's "Send for repairs" row shows "Other: <details>" too (14 Dec 2026)
+    if 'Send_for_repairs_text' in acts:
+        body = body.replace("@{triggerOutputs()?['body/field_53/Value']}", "@{outputs('Send_for_repairs_text')}")
     p['emailMessage/Body'] = body
     acts['Send_an_email_(V2)'] = email
     acts['Update_item'] = old['Update_item']

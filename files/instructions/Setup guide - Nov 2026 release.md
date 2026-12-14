@@ -134,14 +134,14 @@ Run these in order, each one dry run first.
 
 The run sheet now uploads invoice photos through this flow, tagged with the run and the stop. Background: [PROJECT_HANDOVER.md §4.3](../../PROJECT_HANDOVER.md#43-power-apps-flow-savefleetphoto).
 
-- [ ] **1.** Power Automate → **My flows** → **SaveFleetPhotos** → **Edit**.
-- [ ] **2.** Click the trigger card, **When Power Apps calls a flow (V2)**.
-- [ ] **3.** **+ Add an input** → **Text** → name it `RunKey`. Then **⋯** on that input → **Make the field optional**.
-- [ ] **4.** **+ Add an input** → **Text** → name it `StopKey` → **⋯** → **Make the field optional**.
+- [X] **1.** Power Automate → **My flows** → **SaveFleetPhotos** → **Edit**.
+- [X] **2.** Click the trigger card, **When Power Apps calls a flow (V2)**.
+- [X] **3.** **+ Add an input** → **Text** → name it `RunKey`. Then **⋯** on that input → **Make the field optional**.
+- [X] **4.** **+ Add an input** → **Text** → name it `StopKey` → **⋯** → **Make the field optional**.
 
   They must come **after** the six existing inputs, in this order.
-- [ ] **5.** Open the **Update file properties** action. Fill **Run key** with `RunKey` and **Stop key** with `StopKey`, from the trigger's dynamic content. Tokens from the trigger are fine here; it's the SharePoint tokens that add unwanted loops.
-- [ ] **6.** **Save**.
+- [X] **5.** Open the **Update file properties** action. Fill **Run key** with `RunKey` and **Stop key** with `StopKey`, from the trigger's dynamic content. Tokens from the trigger are fine here; it's the SharePoint tokens that add unwanted loops.
+- [X] **6.** **Save**.
 
 The checklist's existing six-input call keeps working, because the new inputs are optional. You'll remove and re-add the flow in the app in Step 3.
 
@@ -151,9 +151,9 @@ Your existing flow, **Run Sheet - Submission email**, stays the submission email
 
 Three things are added or changed:
 
-- [ ] **1.** **Wait for the whole run.** The app creates the trip first, then the stops one by one, then any invoice photos still waiting. The fixed 1-minute **Delay** becomes a loop that waits until every stop and every invoice photo has arrived, using the new `NoofStops` and `NoofInvoicePhotos` columns the app now fills in.
-- [ ] **2.** **Invoice photos on the email.** The run's invoice photos (the newest copy of each) are attached as JPEGs, as many as fit in about 19 MB. The email says how many there are and how many are attached, and links to Fleet Photos filtered to that run, so every photo can be opened.
-- [ ] **3.** **Mark as emailed once.** Your **Update item** currently sits inside a *For each* over the stops, so it updates the same run once per stop (about 70 times). It moves out of the loop.
+- [X] **1.** **Wait for the whole run.** The app creates the trip first, then the stops one by one, then any invoice photos still waiting. The fixed 1-minute **Delay** becomes a loop that waits until every stop and every invoice photo has arrived, using the new `NoofStops` and `NoofInvoicePhotos` columns the app now fills in.
+- [X] **2.** **Invoice photos on the email.** The run's invoice photos (the newest copy of each) are attached as JPEGs, as many as fit in about 19 MB. The email says how many there are and how many are attached, and links to Fleet Photos filtered to that run, so every photo can be opened.
+- [X] **3.** **Mark as emailed once.** Your **Update item** currently sits inside a *For each* over the stops, so it updates the same run once per stop (about 70 times). It moves out of the loop.
 
 Background: [PROJECT_HANDOVER.md §4.5](../../PROJECT_HANDOVER.md#45-run-sheet-submission-email-flow).
 
@@ -175,22 +175,22 @@ The flow uses only the SharePoint and Office 365 Outlook connections it already 
 
 You don't need to fill in the site address, list IDs or email recipients. The script reads them from your export.
 
-- [ ] **A1.** Run it (from the repo folder, in a terminal):
+- [X] **A1.** Run it (from the repo folder, in a terminal):
 
   ```
   py -3 -I scripts/build_submission_email_flow.py files/workflows "files/workflows/<run sheet email export>.zip"
   ```
 
   It writes `files/workflows/Run Sheet - Submission email v2 - import package.zip`. Zip files in `files/` are git-ignored, because they contain your site address and list IDs.
-- [ ] **A2.** Delete any earlier imported **Run Sheet - Submission email v2** (**⋯ → Delete**), so only one copy exists. Then Power Automate → **My flows** → **Import** → **Import Package (Legacy)** → **Upload** → pick the new .zip.
-- [ ] **A3.** On the import page:
+- [X] **A2.** Delete any earlier imported **Run Sheet - Submission email v2** (**⋯ → Delete**), so only one copy exists. Then Power Automate → **My flows** → **Import** → **Import Package (Legacy)** → **Upload** → pick the new .zip.
+- [X] **A3.** On the import page:
 
   - Next to the flow, click **Update** under *Import setup* → **Create as new** → **Save**.
   - For each connection (SharePoint, Office 365 Outlook), click **Select during import** → pick yours → **Save**.
   - Then click **Import**.
-- [ ] **A4.** Open the new flow → **Edit** and check that no action shows a red error. If **Check photos** or **Get invoice files** complains about the library, pick **Fleet Photos** from its **Library Name** drop-down. Then **Save**.
-- [ ] **A5.** Turn the **new** flow **on** and your **old** "Run Sheet - Submission email" **off** (**⋯ → Turn off**). If both are on, both send.
-- [ ] **A6.** Test as in step 8 below. If anything is wrong, turn the new flow off and the old one back on while it's fixed.
+- [X] **A4.** Open the new flow → **Edit** and check that no action shows a red error. If **Check photos** or **Get invoice files** complains about the library, pick **Fleet Photos** from its **Library Name** drop-down. Then **Save**.
+- [X] **A5.** Turn the **new** flow **on** and your **old** "Run Sheet - Submission email" **off** (**⋯ → Turn off**). If both are on, both send.
+- [X] **A6.** Test as in step 8 below. If anything is wrong, turn the new flow off and the old one back on while it's fixed.
 
 Steps 0–8 below are the same changes done by hand. You only need them if the import fails, or to understand what the script built.
 
@@ -206,9 +206,9 @@ Steps 0–8 below are the same changes done by hand. You only need them if the i
 
 #### 0. Before you start
 
-- [ ] **1.** Step 1.4 has run. Run Sheets now has `NoofStops`, `NoofInvoicePhotos` and `RunKey`, and Fleet Photos has `RunKey` (indexed) and `StopKey`.
-- [ ] **2.** **Keep a backup:** open the flow → **⋯ → Save As** → `Run Sheet - Submission email (backup)` → **Save**. Then turn the backup **off** (**⋯ → Turn off**) so it never sends.
-- [ ] **3.** Open the original: **My flows** → **Run Sheet - Submission email** → **Edit**.
+- [X] **1.** Step 1.4 has run. Run Sheets now has `NoofStops`, `NoofInvoicePhotos` and `RunKey`, and Fleet Photos has `RunKey` (indexed) and `StopKey`.
+- [X] **2.** **Keep a backup:** open the flow → **⋯ → Save As** → `Run Sheet - Submission email (backup)` → **Save**. Then turn the backup **off** (**⋯ → Turn off**) so it never sends.
+- [X] **3.** Open the original: **My flows** → **Run Sheet - Submission email** → **Edit**.
 
 #### 1. Variables, at the top
 
@@ -221,7 +221,7 @@ Steps 0–8 below are the same changes done by hand. You only need them if the i
   | `Init tries`       | `tries`       | Integer | `0`  |
   | `Init seen`        | `seen`        | Array   | `[]` |
   | `Init keep`        | `keep`        | Array   | `[]` |
-- [ ] **1b.** Two more (added 24 Nov 2026). If you added `Init html` earlier, delete it (**⋯ → Delete**); there's no PDF to build any more.
+- [X] **1b.** Two more (added 24 Nov 2026). If you added `Init html` earlier, delete it (**⋯ → Delete**); there's no PDF to build any more.
 
   | Rename to           | Name           | Type    | Value  |
   | ------------------- | -------------- | ------- | ------ |
@@ -260,78 +260,78 @@ Steps 0–8 below are the same changes done by hand. You only need them if the i
     - Click **Switch Map to text mode** (the **T** icon). **Map:** expression `concat(item()?['StopKey'], '|', item()?['Item'])`
   - [X] **5.** **Set variable** `stopsFound` = expression `length(body('Check_stops')?['value'])`
   - [X] **6.** **Set variable** `photosFound` = expression `length(union(body('Photo_slots'), body('Photo_slots')))`. Counting each slot once means a retaken photo isn't counted twice.
-  - [ ] **7.** **Increment variable** `tries` by `1`
+  - [X] **7.** **Increment variable** `tries` by `1`
 
 #### 3. Keep your stops lookup and condition
 
-- [ ] **5.** Your **Get items** now sits below the Do until. Leave it as it is. Because it runs after the wait, it finds every stop.
-- [ ] **6.** Your **Condition** (stops > 0) stays. Its **False** branch (Terminate) stays.
+- [X] **5.** Your **Get items** now sits below the Do until. Leave it as it is. Because it runs after the wait, it finds every stop.
+- [X] **6.** Your **Condition** (stops > 0) stays. Its **False** branch (Terminate) stays.
 
 #### 4. Collect the invoice photos, inside your Condition's True branch, before Send an email
 
-- [ ] **7.** In **True**, hover above **Send an email (V2)** → **+** → add these in order:
+- [X] **7.** In **True**, hover above **Send an email (V2)** → **+** → add these in order:
 
-  - [ ] **1.** **SharePoint – Get files (properties only)**, renamed `Get invoice files`:
+  - [X] **1.** **SharePoint – Get files (properties only)**, renamed `Get invoice files`:
 
     - **Library Name:** Fleet Photos
     - **Filter Query:** `RunKey eq '` + expression `coalesce(triggerOutputs()?['body/RunKey'], 'none')` + `'`
     - **Order By:** `Created desc`
     - **Top Count:** `500`
-  - [ ] **2.** **Control – Apply to each**, renamed `For each file`:
+  - [X] **2.** **Control – Apply to each**, renamed `For each file`:
 
     - **Select an output:** expression `body('Get_invoice_files')?['value']`
     - **⋯ → Settings → Concurrency control: On, Degree of parallelism: 1 → Done**
     - Inside it: **Condition**, renamed `New slot`. Left box expression: `contains(variables('seen'), concat(items('For_each_file')?['StopKey'], '|', items('For_each_file')?['Item']))`. Operator **is equal to**. Right box expression: `false`.
     - In its **True**, add two actions:
-      - [ ] **1.** **Append to array variable** `seen`, expression `concat(items('For_each_file')?['StopKey'], '|', items('For_each_file')?['Item'])`
-      - [ ] **2.** **Append to array variable** `keep`, expression `items('For_each_file')`
+      - [X] **1.** **Append to array variable** `seen`, expression `concat(items('For_each_file')?['StopKey'], '|', items('For_each_file')?['Item'])`
+      - [X] **2.** **Append to array variable** `keep`, expression `items('For_each_file')`
 
     The newest copy of each invoice wins, so a retake replaces the first photo.
-  - [ ] **3.** **Control – Apply to each**, renamed `For each invoice`:
+  - [X] **3.** **Control – Apply to each**, renamed `For each invoice`:
 
     - **Select an output:** expression `reverse(variables('keep'))` (oldest first, so the photos follow the stops)
     - Concurrency **On, 1**
     - Inside it:
 
-      - [ ] **1.** **SharePoint – Get file content**, renamed `Get invoice content`. **File Identifier:** expression `items('For_each_invoice')?['{Identifier}']`
-      - [ ] **2.** **Condition**, renamed `Fits in email`. Left box expression: `add(variables('photoChars'), length(string(body('Get_invoice_content')?['$content'])))`. Operator **is less than**. Right box: `26563925` (about 19 MB once encoded; Outlook rejects much bigger emails).
+      - [X] **1.** **SharePoint – Get file content**, renamed `Get invoice content`. **File Identifier:** expression `items('For_each_invoice')?['{Identifier}']`
+      - [X] **2.** **Condition**, renamed `Fits in email`. Left box expression: `add(variables('photoChars'), length(string(body('Get_invoice_content')?['$content'])))`. Operator **is less than**. Right box: `26563925` (about 19 MB once encoded; Outlook rejects much bigger emails).
 
       - In its **True**, add two actions:
-        - [ ] **1.** **Append to array variable** `photoFiles`, renamed `Add photo file`. Value (paste as is; the two `@{…}` parts become expressions):
+        - [X] **1.** **Append to array variable** `photoFiles`, renamed `Add photo file`. Value (paste as is; the two `@{…}` parts become expressions):
           ```
           {"Name": "@{concat(replace(replace(coalesce(items('For_each_invoice')?['Item'], 'Invoice'), ' · ', '_'), ' ', ''), '.jpg')}", "ContentBytes": "@{body('Get_invoice_content')?['$content']}"}
           ```
-        - [ ] **2.** **Increment variable** `photoChars`, renamed `Count photo size`, by expression `length(string(body('Get_invoice_content')?['$content']))`
+        - [X] **2.** **Increment variable** `photoChars`, renamed `Count photo size`, by expression `length(string(body('Get_invoice_content')?['$content']))`
 
   Photos are named after their slot, e.g. `Stop3_Invoice2.jpg`. Once the email is full, the rest are left off and reached through the link.
 
 #### 5. Your Send an email (V2): invoice line and attachments
 
-- [ ] **8.** Open **Send an email (V2)** and leave To, Subject and the body as they are, except for two changes.
-  - [ ] **1.** **Body:** switch to code view (**</>**). Just before the line `<p>Waiting for Team Leader verification in the Fleet Checklist app.</p>`, paste the line below. Type your Fleet Operations site address in place of `<site>`; it goes in the flow only, never in the repo.
+- [X] **8.** Open **Send an email (V2)** and leave To, Subject and the body as they are, except for two changes.
+  - [X] **1.** **Body:** switch to code view (**</>**). Just before the line `<p>Waiting for Team Leader verification in the Fleet Checklist app.</p>`, paste the line below. Type your Fleet Operations site address in place of `<site>`; it goes in the flow only, never in the repo.
     ```
     <p><b>Invoices:</b> @{length(variables('keep'))} photos, @{length(variables('photoFiles'))} attached. <a href="<site>/Fleet%20Photos/Forms/AllItems.aspx?FilterField1=RunKey&FilterValue1=@{encodeUriComponent(coalesce(triggerOutputs()?['body/RunKey'], 'none'))}">Open this run's invoice photos in Fleet Photos</a>.</p>
     ```
-  - [ ] **2.** **Show advanced options → Attachments:** click the **T** / **Switch to input entire array** icon, then the expression `variables('photoFiles')`.
+  - [X] **2.** **Show advanced options → Attachments:** click the **T** / **Switch to input entire array** icon, then the expression `variables('photoFiles')`.
 
 #### 6. Mark as emailed once
 
-- [ ] **9.** Drag **Update item** out of **For each**, to just below **Send an email (V2)**, still inside True. If drag-and-drop doesn't work: **⋯ → Copy to my clipboard** on Update item → **+** below Send an email → **My clipboard** → pick it → then delete the original.
-- [ ] **10.** Delete the now-empty **For each**.
-- [ ] **11.** In the moved **Update item**, **Id** must still be the trigger's ID. Leave its fields (No of invoices, Start mileage, Submission Emailed = Yes) as they are.
+- [X] **9.** Drag **Update item** out of **For each**, to just below **Send an email (V2)**, still inside True. If drag-and-drop doesn't work: **⋯ → Copy to my clipboard** on Update item → **+** below Send an email → **My clipboard** → pick it → then delete the original.
+- [X] **10.** Delete the now-empty **For each**.
+- [X] **11.** In the moved **Update item**, **Id** must still be the trigger's ID. Leave its fields (No of invoices, Start mileage, Submission Emailed = Yes) as they are.
 
 #### 7. Tell yourself if it fails (optional, recommended)
 
-- [ ] **12.** Below the Condition (outside it): **Office 365 Outlook – Send an email (V2)**, renamed `Tell owner it failed`.
+- [X] **12.** Below the Condition (outside it): **Office 365 Outlook – Send an email (V2)**, renamed `Tell owner it failed`.
   - **To:** your address
   - **Subject:** expression `concat('Run sheet submission email failed for run ', triggerOutputs()?['body/ID'])`
   - **⋯ → Configure run after:** untick **is successful**, tick **has failed** and **has timed out** → **Done**.
 
 #### 8. Save and test
 
-- [ ] **13.** **Save** (top right).
-- [ ] **14.** Submit a test run from the app with a few stops and an invoice photo on each. Or run `scripts/create_test_runsheet.js`: it sends a submitted trip, its stops and generated JPEG invoice photos (coloured "TEST INVOICE" pages, plus one retake) the way the app does. With `PHOTOS_FIRST = false` the photos arrive a minute late, so the wait loop is tested too.
-- [ ] **15.** Open the flow's **Run history** and check:
+- [X] **13.** **Save** (top right).
+- [X] **14.** Submit a test run from the app with a few stops and an invoice photo on each. Or run `scripts/create_test_runsheet.js`: it sends a submitted trip, its stops and generated JPEG invoice photos (coloured "TEST INVOICE" pages, plus one retake) the way the app does. With `PHOTOS_FIRST = false` the photos arrive a minute late, so the wait loop is tested too.
+- [X] **15.** Open the flow's **Run history** and check:
   - **Wait for the run** looped until the stops (and photos) were all found.
   - The email lists every stop, says "Invoices: N photos, N attached", and has the JPEGs attached (a retaken invoice only once, the newest copy).
   - The link opens Fleet Photos showing only that run's photos.
@@ -420,7 +420,7 @@ Respond to a PowerApp or flow  ItemId   (new)
 
 **F. Quick test in the flow**
 
-- [ ] **15.** Test from the app after Step 3 (a Power Apps trigger can't be tested by hand in the flow). In **Run history**, a new photo shows `Find_existing` as failed (expected), `Found_id` skipped and the **False** branch run, and the run as a whole as **Succeeded**. A resend of the same photo shows `Found_id` run and the **True** branch.
+- [X] **15.** Test from the app after Step 3 (a Power Apps trigger can't be tested by hand in the flow). In **Run history**, a new photo shows `Find_existing` as failed (expected), `Found_id` skipped and the **False** branch run, and the run as a whole as **Succeeded**. A resend of the same photo shows `Found_id` run and the **True** branch.
 
 **If a photo upload now shows an error in the app** where it didn't before, open the flow's **Run history**: the photo is still on the phone, and the failed run says why (e.g. throttling or a wrong Folder Path). Fix it, and the next **Upload now** sends it.
 
@@ -466,13 +466,50 @@ Respond to a PowerApp or flow  ItemId   (new)
 
 As the driver types an Area or a Destination, the run sheet lists places already used, so the same place is spelt the same way every time. There's no new SharePoint list: the places are kept inside the app as two named formulas, made by a script. Drivers can only read their own run sheets, so the app can't look them up itself.
 
-- [ ] **1.** On the Fleet Operations site, run `scripts/tidy_run_places.js` with `DRY_RUN = true` ("How to run a setup script", Step 0). Read the **before → after** lists and the **Possible acronyms** line.
-- [ ] **2.** Put the real acronyms (e.g. `'MH'`, `'RB'`) in `KEEP_UPPER` and run the dry run again, until the new spellings look right.
-- [ ] **3.** Set `DRY_RUN = false` and run it. It changes the Area and Destination spelling on existing rows, but skips trips that haven't been emailed yet so it doesn't set off the submission email. It ends by printing two lines starting `nfRunAreas =` and `nfRunDests =`, which are also copied to the clipboard.
-- [ ] **4.** In Studio: **Tree view** → **App** → property **Formulas** → paste the lines (replacing any older `nfRunAreas` / `nfRunDests` lines). Do this **before** pasting scrRunSheet, which uses them.
-- [ ] **5.** Paste `screens/scrRunSheet.txt` and `screens/scrHelp.txt`, then **Save** and **Publish**.
+- [X] **1.** On the Fleet Operations site, run `scripts/tidy_run_places.js` with `DRY_RUN = true` ("How to run a setup script", Step 0). Read the **before → after** lists and the **Possible acronyms** line.
+- [X] **2.** Put the real acronyms (e.g. `'MH'`, `'RB'`) in `KEEP_UPPER` and run the dry run again, until the new spellings look right.
+- [X] **3.** Set `DRY_RUN = false` and run it. It changes the Area and Destination spelling on existing rows, but skips trips that haven't been emailed yet so it doesn't set off the submission email. It ends by printing two lines starting `nfRunAreas =` and `nfRunDests =`, which are also copied to the clipboard.
+- [X] **4.** In Studio: **Tree view** → **App** → property **Formulas** → paste the lines (replacing any older `nfRunAreas` / `nfRunDests` lines). Do this **before** pasting scrRunSheet, which uses them.
+- [X] **5.** Paste `screens/scrRunSheet.txt` and `screens/scrHelp.txt`, then **Save** and **Publish**.
 
 **To add new places later:** run the script again (dry run first) and paste the new lines into App → Formulas, then publish. Once a month is plenty. In between, a place a driver types for the first time is kept on their phone and suggested to them again, and the next script run adds it for everyone.
+
+
+### 3.2 Send for Repairs: "Other" with details (14 Dec 2026)
+
+Pawan asked for a third choice on the reviewer's **Send for Repairs** drop-down: **Other**, with a box for the details. The box shows only when Other is chosen, and the sign-off can't be saved until it's filled in. The checklist email then shows "Other: <details>" wherever it showed Send / Don't Send.
+
+**A. SharePoint (by hand, Fleet Checklist list)**
+
+- [ ] **1.** List settings → **Send for Repairs** column → **Type each choice on a separate line**: add `Other` under Send and Don't Send → **OK**. (The app reads the choices from SharePoint, so this is all the drop-down needs.)
+- [ ] **2.** **Create column** → name it exactly `SendForRepairsOther` (no spaces: this becomes the internal name the app and flow use) → type **Multiple lines of text**, **Plain text** → *Require that this column contains information* **No** → **OK**.
+- [ ] **3.** Open the new column again and rename it to `Send for Repairs - details`. Only the display name changes; the internal name stays `SendForRepairsOther`.
+
+**B. Fleet Checklist Submission flow (by hand)**
+
+- [ ] **4.** Power Automate → **Fleet Checklist Submission** → **Edit**.
+- [ ] **5.** Find **Checklist_row** (it's after Defects_html). Click **+** just above it → **Compose**, rename it `Send_for_repairs_text`. Inputs, as an expression (**fx**), with straight quotes:
+
+  ```text
+  if(equals(triggerOutputs()?['body/field_53/Value'], 'Other'), concat('Other: ', trim(coalesce(triggerOutputs()?['body/SendForRepairsOther'], ''))), coalesce(triggerOutputs()?['body/field_53/Value'], ''))
+  ```
+
+- [ ] **6.** Open **Checklist_row**. Find the line `"Send For Repairs": "…"`. Delete the token or text between its quotes, and in its place pick **Outputs** under *Send_for_repairs_text* from dynamic content. If you'd rather type it, the value is `@{outputs('Send_for_repairs_text')}`. Leave every other line as it is. The Excel row (`Excel_row`) is built from this step, so the .xlsx picks it up too; the template doesn't change.
+- [ ] **7.** Open **Send an email (V2)** (or *Send an email from a shared mailbox (V2)*) → **Body**. In the details table, find the **Send for repairs** row. Its value is a token (*Send for Repairs Value*, or `triggerOutputs()?['body/field_53/Value']` in code view). Delete it and pick **Outputs** under *Send_for_repairs_text*.
+- [ ] **8.** **Save**. The checker should show no errors. If it says Send_for_repairs_text can't be found, it was added below Checklist_row: drag it above.
+
+`scripts/build_checklist_mex_flow.py` builds the same thing, so the flow can still be exported and rebuilt later.
+
+**C. Power Apps**
+
+- [ ] **9.** Studio → **Data** → **Fleet Checklist** → **⋯** → **Refresh** (so the app sees `SendForRepairsOther`).
+- [ ] **10.** Paste `screens/scrPreTrip.txt` (generated) and `screens/scrHelp.txt`, then **Save** and **Publish**, with the app version set to the publish date.
+
+**D. Test**
+
+- [ ] **11.** As a reviewer, open a checklist and choose **Send for Repairs = Other**. A details box appears, and **Save sign-off** asks for details until it has some. Save with details.
+- [ ] **12.** The Fleet Checklist row has **Send for Repairs** = Other and **Send for Repairs - details** filled in. The checklist email shows "Other: <your details>" in the *Send for repairs* row, and in the Send For Repairs column of the CSV and .xlsx.
+- [ ] **13.** Sign off another checklist with **Send**: the email shows "Send", and the details column stays blank.
 
 ---
 
@@ -491,9 +528,9 @@ As the driver types an Area or a Destination, the run sheet lists places already
   - [ ] Add stops with a number of invoices and take each invoice photo.
   - [ ] Turn signal back on → the photos upload → Submit → the trip and stops appear in SharePoint.
   - [ ] The submission email arrives with the invoice photos attached and a link to them in Fleet Photos.
-  - [ ] **Photo count (11 Dec 2026):** Fleet Photos has exactly one file per invoice photo for the run (filter on its Run key), and the trip's **NoofInvoicePhotos** matches. Retake one photo after it uploaded: a second file appears for that stop and invoice, and the email uses the newest.
-  - [ ] **Suggestions:** type 2 letters of an Area, then of a Destination. Places already used appear underneath; tap one and it fills the box and the list closes. Type a known place in different capitals (e.g. `nadi town`): Save stop stores the listed spelling.
-  - [ ] **Remove button:** as a driver, with a photo still waiting, **Remove sent runs from this phone** doesn't show. As a Reviewer/Admin it shows, and the second tap says how many photos it deletes.
+  - [X] **Photo count (11 Dec 2026):** Fleet Photos has exactly one file per invoice photo for the run (filter on its Run key), and the trip's **NoofInvoicePhotos** matches. Retake one photo after it uploaded: a second file appears for that stop and invoice, and the email uses the newest.
+  - [X] **Suggestions:** type 2 letters of an Area, then of a Destination. Places already used appear underneath; tap one and it fills the box and the list closes. Type a known place in different capitals (e.g. `nadi town`): Save stop stores the listed spelling.
+  - [X] **Remove button:** as a driver, with a photo still waiting, **Remove sent runs from this phone** doesn't show. As a Reviewer/Admin it shows, and the second tap says how many photos it deletes.
 - [ ] **3.** **As a reviewer:**
   - [ ] Sign off a checklist, including **Cabin tilt** and **Underneath greasing**. Open a second checklist for the same truck in the same week: it shows "… inspection conducted on {date} by {name}".
   - [ ] Verify a run sheet.
@@ -504,6 +541,8 @@ As the driver types an Area or a Destination, the run sheet lists places already
 ---
 
 ## Step 5: Waiting on others
+
+**All received and done (14 Dec 2026).** The table is kept for reference.
 
 | From             | What                                                                                                                                                                                                      | Then                                                                                                                                                                                                                                                                   |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

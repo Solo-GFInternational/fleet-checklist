@@ -82,7 +82,7 @@ Current layout in `build_forms.py` (52 questions):
 | Safety Devices | 6 Yes/No items + comments |
 | General | 5 Yes/No items + comments |
 | Odometer and Remarks | Truck odometer reading before delivery (km); Remarks |
-| Declaration by the Site Engineer / Fleet Controller | Approval for Delivery (Approved / Not Approved); Send for Repairs (Send / Don't Send); Manager / Warehouse Controller; Date of Declaration |
+| Declaration by the Site Engineer / Fleet Controller | Approval for Delivery (Approved / Not Approved); Send for Repairs (Send / Don't Send / Other, with details in `SendForRepairsOther` when Other: Pawan, 14 Dec 2026); Manager / Warehouse Controller; Date of Declaration |
 
 - 40 checklist items in total; each section description: "Answer Yes if the item has been checked and is in order. Note any defect in the comments."
 - **No opening questions** (Site, Driver, Date, Truck, Fault were removed at the user's request). Driver and check date come from the Forms responder and submission time; truck identification is an open question.
@@ -365,6 +365,7 @@ Test: submit a checklist with a higher odometer than the truck's, wait a minute,
 - **Columns** come from `scripts/checklist_export_columns.py` (the same list the Excel template is built from): Checklist ID, Submitted, Truck number, Driver name, Site, **Defects count, Failed items, Driver comments**, Other comments, then every other item in the app's order and wording, then the sign-off.
 - **Driver comments** come from **GF Fleet Checklist Defects** (Get items, `ChecklistID eq` the checklist's ID): "Item: comment" per No, joined with "; ". Items are named with the app's wording (fallback: the row's Title).
 - **Email:** under the opening paragraph, "Defects: N" in large red text and a table of each failed item with the driver's comment, rows red (#FADBD8 / #9C0006), plus the driver's remarks; or a green "Defects: 0 - no defects". The old "Items answered No" row is gone. To, CC, Subject and the rest of the body are unchanged.
+- **Send for Repairs** (14 Dec 2026): a `Send_for_repairs_text` Compose gives the chosen value, or "Other: <details>" (from `SendForRepairsOther`) when Other was chosen. The row's Send For Repairs column and the email's "Send for repairs" row both use it, so the CSV / .xlsx columns are unchanged.
 - **Excel_row** step: the same row as a {header: value} object, for Part 2.
 - The CSV attachment stays (new column order), so the email works before Part 2 is done.
 
