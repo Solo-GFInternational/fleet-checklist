@@ -1,6 +1,6 @@
 /*
   Creates the 19 "Accessory Checks" columns on the Fleet Checklist list
-  (see files/Fleet Checklist - Accessory Checks columns.md).
+  (see files/instructions/Fleet Checklist - Accessory Checks columns.md).
 
   Each column is created with the exact internal name the app uses AND its display
   name in one step, so there is no "type internal name, then rename" step.

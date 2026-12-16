@@ -4,14 +4,114 @@ Screens:
       Fill: =RGBA(243, 246, 246, 1)
       LoadingSpinnerColor: =RGBA(8, 144, 144, 1)
       OnVisible: |-
-        =If(Connection.Connected,
-            With({u: LookUp('GF Fleet Checklist App Users', UserEmail = Lower(User().Email))},
+        =Set(varAppVersion, "16 Dec 2026");  // App version: bump on every Publish (shown at the bottom of Home by lblHomeVersion)
+        If(Connection.Connected,
+            With({u:LookUp('GF Fleet Checklist App Users', UserEmail = Lower(User().Email))},
                 Set(varRole, If(!IsBlank(u) && u.ActiveYN, u.AppRole.Value, "None")));
             ClearCollect(colRoleCache, {Role: varRole});
             IfError(SaveData(colRoleCache, "fcRole"); true, false),
             IfError(LoadData(colRoleCache, "fcRole", true); true, false);
             Set(varRole, Coalesce(First(colRoleCache).Role, "None")));
-        IfError(LoadData(colLocalRun, "fcRunHeader", true); true, false)
+        Clear(colLocalRun);
+        IfError(LoadData(colLocalRun, "fcRunHeader", true); true, false);
+        If(IsEmpty(colRunQueue), IfError(LoadData(colRunQueue, "fcRunQueue", true); true, false));
+        If(IsEmpty(colQueueStops), IfError(LoadData(colQueueStops, "fcQueueStops", true); true, false));
+        If(IsEmpty(colInvoicePhotos), IfError(LoadData(colInvoicePhotos, "fcRunPhotos", true); true, false));
+        // Time of the last run sheet upload that sent something (btnHomeRunUpload / btnRunSync), kept on the phone
+        If(IsBlank(varRunLastUpload),
+            IfError(LoadData(colRunLastUpload, "fcRunLastUpload", true); true, false);
+            Set(varRunLastUpload, First(colRunLastUpload).At));
+        // A run submitted with the app before 2 Dec 2026 waits in the old place: move it into the upload queue
+        If(!IsEmpty(colLocalRun) && First(colLocalRun).PendingSubmit,
+            Clear(colRunStops);
+            IfError(LoadData(colRunStops, "fcRunStops", true); true, false);
+            // Older app versions added the saved stops again every time the run sheet opened: keep one of each
+            ClearCollect(colStopsTmp, ForAll(Distinct(colRunStops, LocalKey) As k,
+                With({c: Filter(colRunStops, LocalKey = k.Value)}, If(IsEmpty(Filter(c, !IsBlank(ID))), First(c), First(Filter(c, !IsBlank(ID)))))));
+            If(CountRows(colStopsTmp) < CountRows(colRunStops),
+                ClearCollect(colRunStops, colStopsTmp);
+                IfError(SaveData(colRunStops, "fcRunStops"); true, false));
+            Clear(colStopsTmp);
+            With({q: First(colLocalRun)},
+                Collect(colRunQueue, q);
+                ForAll(colRunStops As s,
+                    Collect(colQueueStops, {RunKey: q.LocalKey, LocalKey: s.LocalKey, ID: s.ID, Synced: s.Synced, Title: s.Title,
+                        StopOrder: s.StopOrder, TimeOut: s.TimeOut, NoofCtns: s.NoofCtns, NoofInvoices: s.NoofInvoices, ArriveTime: s.ArriveTime,
+                        TruckTemp: s.TruckTemp, StartOpTime: s.StartOpTime, CompleteOpTime: s.CompleteOpTime, Duration: s.Duration,
+                        HSEQComments: s.HSEQComments})));
+            If(IfError(SaveData(colRunQueue, "fcRunQueue"); SaveData(colQueueStops, "fcQueueStops"); true, false),
+                Clear(colLocalRun);
+                Clear(colRunStops);
+                Set(varRunSheet, Blank());
+                IfError(SaveData(colLocalRun, "fcRunHeader"); SaveData(colRunStops, "fcRunStops"); true, false)));
+        IfError(LoadData(colSeenReview, "fcSeenReview", true); true, false);
+        Set(varTrucksLoaded, Connection.Connected && IfError(ClearCollect(colTrucks, ShowColumns(Filter('GF Fleet Trucks', ActiveYN = true), Title, TruckType, LastOdometer)); true, false));
+        If(varTrucksLoaded,
+            IfError(SaveData(colTrucks, "fcTrucks"); true, false),
+            IfError(LoadData(colTrucks, "fcTrucks", true); true, false));
+        If(Connection.Connected && varRole in ["Driver", "Reviewer", "Admin"],
+            With({me: Lower(User().Email), tday: Today(), wk: DateAdd(Today(), -7, TimeUnit.Days)},
+                Set(varLastDailyReview, IfError(
+                    First(Sort(Filter('GF Fleet Daily Reviews', DriverEmail = me && ReviewDate >= wk && ReviewDate < tday && ActiveYN = true), ReviewDate, SortOrder.Descending)),
+                    Blank()))));
+        // Review badge: same "Waiting" rules as scrReview's galleries. Checklists and declarations look at the
+        // newest 300 rows only (as scrReview does: IsBlank on a choice/person field is not delegable to SharePoint).
+        // Run Sheets: Status = "Open" is delegable, but CountRows isn't, so it counts up to the app's data row limit.
+        // Offline (or for drivers) the count is blank and btnReviewChecklists shows its plain label.
+        If(Connection.Connected && varRole in ["Reviewer", "Admin"],
+            Set(varReviewWaitChecks, IfError(CountRows(Filter(FirstN(Sort('Fleet Checklist', ID, SortOrder.Descending), 300), IsBlank(field_52.Value))), Blank()));
+            Set(varReviewWaitRuns, IfError(CountRows(Filter('Run Sheets', Status.Value = "Open")), Blank()));
+            Set(varReviewWaitDecls, IfError(CountRows(Filter(FirstN(Sort('Driver Declarations', ID, SortOrder.Descending), 300), IsBlank(field_19))), Blank()));
+            Set(varReviewWaiting, If(IsBlank(varReviewWaitChecks) && IsBlank(varReviewWaitRuns) && IsBlank(varReviewWaitDecls), Blank(),
+                Coalesce(varReviewWaitChecks, 0) + Coalesce(varReviewWaitRuns, 0) + Coalesce(varReviewWaitDecls, 0))),
+            Set(varReviewWaiting, Blank()));
+        If(IsEmpty(colDraft),
+            IfError(LoadData(colDraft, "fcCheckDraft", true); true, false);
+            If(!IsEmpty(colDraft) && IsEmpty(colPhotos), IfError(LoadData(colPhotos, "fcCheckPhotos", true); true, false)));
+        If(IsEmpty(colPendingDefects), IfError(LoadData(colPendingDefects, "fcCheckRetry", true); true, false));
+        If(IsEmpty(colPendingPhotos), IfError(LoadData(colPendingPhotos, "fcCheckRetryPhotos", true); true, false));
+        // Background upload of checklist defects and photos (queued by the checklist's Submit, or left
+        // over from a run with no signal). One at a time; each sent photo leaves the queue and the queue is
+        // saved, so closing the app never sends a photo twice. varUploading stops a second run starting.
+        If(Connection.Connected && !varUploading && (!IsEmpty(colPendingDefects) || !IsEmpty(colPendingPhotos)),
+            Set(varUploading, true);
+            Set(varUploadTotal, CountRows(colPendingPhotos));
+            ClearCollect(colRetryDefects, colPendingDefects);
+            Clear(colPendingDefects);
+            ForAll(colRetryDefects As d,
+                IfError(
+                    Patch('GF Fleet Checklist Defects', Defaults('GF Fleet Checklist Defects'), {
+                        Title: d.Title, ChecklistID: d.RecId, Truck: d.Truck, ItemField: d.ItemField,
+                        Comment: d.Comment}); true,
+                    Collect(colPendingDefects, d); false));
+            Clear(colRetryDefects);
+            IfError(SaveData(colPendingDefects, "fcCheckRetry"); true, false);
+            ClearCollect(colRetryPhotos, colPendingPhotos);
+            Clear(colCheckUploadErrors);
+            ForAll(colRetryPhotos As p,
+                IfError(
+                    // PhotoKey (14 Dec 2026): the same for every try of this photo (checklist ID, type, item letters and digits),
+                    // so a resend after a lost reply finds the file the flow already saved instead of adding a second copy
+                    With({r: 'SaveFleetPhotos'.Run(p.Truck, p.Type, p.Item, p.RecId, "Fleet Checklist",
+                        {file: {name: "photo.jpg", contentBytes: p.Img},
+                         text_6: "C" & p.RecId & "-" & p.Type & "-" & Concat(Sequence(Len(p.Item)), With({ch: Mid(p.Item, Value, 1)}, If(IsMatch(ch, "[A-Za-z0-9]"), ch, "")))})},
+                        // Removed from the queue only when the flow replies with the saved file's ID (11 Dec 2026)
+                        If(Coalesce(r.itemid, 0) > 0,
+                            Remove(colPendingPhotos, LookUp(colPendingPhotos, RecId = p.RecId && Type = p.Type && Item = p.Item));
+                            IfError(SaveData(colPendingPhotos, "fcCheckRetryPhotos"); true, false); true,
+                            Collect(colCheckUploadErrors, {Item: p.Item, Detail: "The photo library didn't confirm the save."}); false)),
+                    Collect(colCheckUploadErrors, {Item: p.Item, Detail: FirstError.Message}); false));
+            Clear(colRetryPhotos);
+            Set(varUploading, false);
+            If(IsEmpty(colPendingDefects) && IsEmpty(colPendingPhotos),
+                If(varUploadTotal > 0, Set(varPopup, {Kind: "Success", Msg: "All checklist photos are uploaded", Detail: ""})),
+                Set(varPopup, {Kind: "Warning",
+                    Msg: If(IsEmpty(colPendingPhotos), "Some defects didn't upload.",
+                        CountRows(colPendingPhotos) & " of " & varUploadTotal & " photos didn't upload.") &
+                        " They're kept on this phone and will send next time you open the app with signal.",
+                    Detail: If(IsEmpty(colCheckUploadErrors), "", First(colCheckUploadErrors).Item & ": " & First(colCheckUploadErrors).Detail)})));
+        // Submitted run sheets upload in the background (btnHomeRunUpload)
+        If(Connection.Connected && !varRunUploading && !IsEmpty(colRunQueue), Select(btnHomeRunUpload))
     Children:
       - conHome:
           Control: GroupContainer@1.5.0
@@ -65,6 +165,8 @@ Screens:
                         - lblHomeTitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(0, 112, 112, 1)
                               Font: =Font.'Segoe UI'
@@ -76,6 +178,8 @@ Screens:
                         - lblHomeSubtitle:
                             Control: Label@2.5.1
                             Properties:
+                              PaddingBottom: =0
+                              PaddingTop: =0
                               BorderStyle: =BorderStyle.None
                               Color: =RGBA(96, 108, 118, 1)
                               Font: =Font.'Segoe UI'
@@ -83,6 +187,21 @@ Screens:
                               PaddingLeft: =0
                               Size: =12
                               Text: ="Hello " & User().FullName & If(varRole in ["Driver", "Reviewer", "Admin"], "   ·   " & varRole, "")
+                  - icoHomeHelp:
+                      Control: Classic/Icon@2.5.0
+                      Properties:
+                        AccessibleLabel: ="How to use the app"
+                        Color: =RGBA(0, 112, 112, 1)
+                        Height: =48
+                        HoverColor: =RGBA(8, 144, 144, 1)
+                        Icon: =Icon.Help
+                        OnSelect: =Navigate(scrHelp)
+                        PaddingBottom: =10
+                        PaddingLeft: =10
+                        PaddingRight: =10
+                        PaddingTop: =10
+                        Tooltip: ="How to use the app"
+                        Width: =48
             - conHomeStripe:
                 Control: GroupContainer@1.5.0
                 Variant: AutoLayout
@@ -141,6 +260,201 @@ Screens:
                   PaddingRight: =16
                   PaddingTop: =16
                 Children:
+                  - conHomeDailyReview:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        Fill: =RGBA(226, 243, 242, 1)
+                        FillPortions: =0
+                        Height: =32 + lblHomeDailyReview.Height + If(lblHomeDailyComment.Visible, lblHomeDailyComment.Height + 10, 0) + 10 + 48
+                        LayoutAlignItems: =LayoutAlignItems.Stretch
+                        LayoutDirection: =LayoutDirection.Vertical
+                        LayoutGap: =10
+                        LayoutMinHeight: =16
+                        LayoutMinWidth: =16
+                        PaddingBottom: =16
+                        PaddingLeft: =16
+                        PaddingRight: =16
+                        PaddingTop: =16
+                        RadiusBottomLeft: =12
+                        RadiusBottomRight: =12
+                        RadiusTopLeft: =12
+                        RadiusTopRight: =12
+                        Visible: =varRole in ["Driver", "Reviewer", "Admin"] && !IsBlank(varLastDailyReview) && IsBlank(LookUp(colSeenReview, ID = varLastDailyReview.ID))
+                      Children:
+                        - lblHomeDailyReview:
+                            Control: Label@2.5.1
+                            Properties:
+                              AutoHeight: =true
+                              BorderStyle: =BorderStyle.None
+                              Color: =RGBA(0, 112, 112, 1)
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Bold
+                              Height: =28
+                              PaddingLeft: =0
+                              Size: =15
+                              Text: |-
+                                =With({n: Coalesce(varLastDailyReview.Stars, 0)}, "Your daily review for " & Text(varLastDailyReview.ReviewDate, "dd mmm") & ": " & Left("★★★★★", n) & Left("☆☆☆☆☆", 5 - n))
+                              Wrap: =true
+                        - lblHomeDailyComment:
+                            Control: Label@2.5.1
+                            Properties:
+                              AutoHeight: =true
+                              BorderStyle: =BorderStyle.None
+                              Color: =RGBA(31, 41, 51, 1)
+                              Font: =Font.'Segoe UI'
+                              Height: =24
+                              PaddingLeft: =0
+                              Size: =13
+                              Text: =varLastDailyReview.Comment
+                              Visible: =!IsBlank(varLastDailyReview.Comment)
+                              Wrap: =true
+                        - btnHomeDailySeen:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              BorderColor: =RGBA(8, 144, 144, 1)
+                              BorderStyle: =BorderStyle.Solid
+                              BorderThickness: =2
+                              Color: =RGBA(0, 112, 112, 1)
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(255, 255, 255, 1)
+                              DisabledFill: =RGBA(186, 198, 200, 1)
+                              Fill: =RGBA(255, 255, 255, 1)
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =48
+                              HoverBorderColor: =RGBA(8, 144, 144, 1)
+                              HoverColor: =RGBA(0, 112, 112, 1)
+                              HoverFill: =RGBA(226, 243, 242, 1)
+                              OnSelect: |-
+                                =Collect(colSeenReview, {ID: varLastDailyReview.ID});
+                                IfError(SaveData(colSeenReview, "fcSeenReview"); true, false)
+                              PressedBorderColor: =RGBA(0, 112, 112, 1)
+                              PressedColor: =RGBA(0, 112, 112, 1)
+                              PressedFill: =RGBA(226, 243, 242, 1)
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
+                              Size: =15
+                              Text: ="Got it"
+                  - conHomeDraft:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        Fill: =RGBA(226, 243, 242, 1)
+                        FillPortions: =0
+                        Height: =32 + lblHomeDraft.Height + 10 + 56
+                        LayoutAlignItems: =LayoutAlignItems.Stretch
+                        LayoutDirection: =LayoutDirection.Vertical
+                        LayoutGap: =10
+                        LayoutMinHeight: =16
+                        LayoutMinWidth: =16
+                        PaddingBottom: =16
+                        PaddingLeft: =16
+                        PaddingRight: =16
+                        PaddingTop: =16
+                        RadiusBottomLeft: =12
+                        RadiusBottomRight: =12
+                        RadiusTopLeft: =12
+                        RadiusTopRight: =12
+                        Visible: =varRole in ["Driver", "Reviewer", "Admin"] && !IsEmpty(colDraft)
+                      Children:
+                        - lblHomeDraft:
+                            Control: Label@2.5.1
+                            Properties:
+                              AutoHeight: =true
+                              BorderStyle: =BorderStyle.None
+                              Color: =RGBA(0, 112, 112, 1)
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Bold
+                              Height: =28
+                              PaddingLeft: =0
+                              Size: =15
+                              Text: |-
+                                ="You have an unfinished checklist for " & LookUp(colDraft, f = "_truck").a & " started " & LookUp(colDraft, f = "_started").a & If(Connection.Connected, "", ". Carry on when you have signal.")
+                              Wrap: =true
+                        - conHomeDraftButtons:
+                            Control: GroupContainer@1.5.0
+                            Variant: AutoLayout
+                            Properties:
+                              FillPortions: =0
+                              Height: =56
+                              LayoutAlignItems: =LayoutAlignItems.Center
+                              LayoutDirection: =LayoutDirection.Horizontal
+                              LayoutGap: =10
+                              LayoutMinHeight: =56
+                            Children:
+                              - btnHomeDraftCarryOn:
+                                  Control: Classic/Button@2.2.0
+                                  Properties:
+                                    BorderColor: =RGBA(0, 0, 0, 0)
+                                    BorderStyle: =BorderStyle.None
+                                    Color: =RGBA(255, 255, 255, 1)
+                                    DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                                    DisabledColor: =RGBA(255, 255, 255, 1)
+                                    DisabledFill: =RGBA(186, 198, 200, 1)
+                                    DisplayMode: =If(Connection.Connected, DisplayMode.Edit, DisplayMode.Disabled)
+                                    Fill: =RGBA(8, 144, 144, 1)
+                                    FillPortions: =1
+                                    Font: =Font.'Segoe UI'
+                                    FontWeight: =FontWeight.Semibold
+                                    Height: =56
+                                    HoverBorderColor: =RGBA(0, 0, 0, 0)
+                                    HoverColor: =RGBA(255, 255, 255, 1)
+                                    HoverFill: =RGBA(0, 112, 112, 1)
+                                    OnSelect: |-
+                                      =Set(varTruck, LookUp(colDraft, f = "_truck").a);
+                                      Set(varReviewing, false);
+                                      Set(varCheck, Blank());
+                                      UpdateContext({ctxConfirmDiscard: false});
+                                      NewForm(frmPreTrip);
+                                      Set(varTruckInfo, Blank());
+                                      Navigate(scrPreTrip, ScreenTransition.None, {ctxPage: 1, ctxSec: "cabin"})
+                                    PressedBorderColor: =RGBA(0, 0, 0, 0)
+                                    PressedColor: =RGBA(255, 255, 255, 1)
+                                    PressedFill: =RGBA(0, 112, 112, 1)
+                                    RadiusBottomLeft: =10
+                                    RadiusBottomRight: =10
+                                    RadiusTopLeft: =10
+                                    RadiusTopRight: =10
+                                    Size: =15
+                                    Text: ="Carry on"
+                              - btnHomeDraftDiscard:
+                                  Control: Classic/Button@2.2.0
+                                  Properties:
+                                    BorderColor: =RGBA(8, 144, 144, 1)
+                                    BorderStyle: =BorderStyle.Solid
+                                    BorderThickness: =2
+                                    Color: =RGBA(0, 112, 112, 1)
+                                    DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                                    DisabledColor: =RGBA(255, 255, 255, 1)
+                                    DisabledFill: =RGBA(186, 198, 200, 1)
+                                    Fill: =RGBA(255, 255, 255, 1)
+                                    FillPortions: =1
+                                    Font: =Font.'Segoe UI'
+                                    FontWeight: =FontWeight.Semibold
+                                    Height: =56
+                                    HoverBorderColor: =RGBA(8, 144, 144, 1)
+                                    HoverColor: =RGBA(0, 112, 112, 1)
+                                    HoverFill: =RGBA(226, 243, 242, 1)
+                                    OnSelect: |-
+                                      =If(ctxConfirmDiscard,
+                                          Clear(colDraft);
+                                          Clear(colPhotos);
+                                          IfError(SaveData(colDraft, "fcCheckDraft"); SaveData(colPhotos, "fcCheckPhotos"); true, false);
+                                          UpdateContext({ctxConfirmDiscard: false});
+                                          Set(varPopup, {Kind: "Info", Msg: "Unfinished checklist discarded", Detail: ""}),
+                                          UpdateContext({ctxConfirmDiscard: true}))
+                                    PressedBorderColor: =RGBA(0, 112, 112, 1)
+                                    PressedColor: =RGBA(0, 112, 112, 1)
+                                    PressedFill: =RGBA(226, 243, 242, 1)
+                                    RadiusBottomLeft: =10
+                                    RadiusBottomRight: =10
+                                    RadiusTopLeft: =10
+                                    RadiusTopRight: =10
+                                    Size: =If(ctxConfirmDiscard, 13, 15)
+                                    Text: =If(ctxConfirmDiscard, "Tap again to discard", "Discard")
                   - conHomeTruck:
                       Control: GroupContainer@1.5.0
                       Variant: AutoLayout
@@ -149,7 +463,7 @@ Screens:
                         DropShadow: =DropShadow.Light
                         Fill: =RGBA(255, 255, 255, 1)
                         FillPortions: =0
-                        Height: =236
+                        Height: =32 + lblHomeTruckHeading.Height + 52 + 52 + 36 + lblTruckStatus.Height + 16
                         LayoutAlignItems: =LayoutAlignItems.Stretch
                         LayoutDirection: =LayoutDirection.Vertical
                         LayoutGap: =12
@@ -171,17 +485,23 @@ Screens:
                               Color: =RGBA(31, 41, 51, 1)
                               Font: =Font.'Segoe UI'
                               FontWeight: =FontWeight.Semibold
+                              AutoHeight: =true
                               Height: =28
                               PaddingLeft: =0
                               Size: =15
                               Text: ="Which truck are you driving?"
+                              Wrap: =true
                         - bcrTruck:
                             Control: BarcodeReader@1.0.25
                             Properties:
                               Height: =52
                               OnScan: |-
                                 =With({t: Upper(Substitute(Substitute(First(Self.Barcodes).Value, " ", ""), "-", ""))},
-                                    Set(varTruck, If(IsBlank(t), Blank(), Left(t, 2) & " " & Mid(t, 3, 10))))
+                                    With({hit: LookUp(colTrucks, Upper(Substitute(Substitute(Title, " ", ""), "-", "")) = t)},
+                                        If(!IsBlank(t) && !IsBlank(hit),
+                                            Set(varTruck, hit.Title),
+                                            Set(varTruck, Blank());
+                                            UpdateContext({ctxTruckTried: Left(t, 2) & " " & Mid(t, 3, 10), ctxTruckNotFound: true}))))
                               Text: ="Scan truck barcode"
                         - txtTruck:
                             Control: Classic/TextInput@2.3.2
@@ -199,7 +519,13 @@ Screens:
                               HoverBorderColor: =RGBA(8, 144, 144, 1)
                               OnChange: |-
                                 =With({t: Upper(Substitute(Substitute(Self.Text, " ", ""), "-", ""))},
-                                    Set(varTruck, If(IsBlank(t), Blank(), Left(t, 2) & " " & Mid(t, 3, 10))))
+                                    With({hit: LookUp(colTrucks, Upper(Substitute(Substitute(Title, " ", ""), "-", "")) = t)},
+                                        If(IsBlank(t),
+                                            Set(varTruck, Blank()),
+                                            !IsBlank(hit),
+                                            Set(varTruck, hit.Title),
+                                            Set(varTruck, Blank());
+                                            UpdateContext({ctxTruckTried: Left(t, 2) & " " & Mid(t, 3, 10), ctxTruckNotFound: true}))))
                               PaddingLeft: =12
                               PressedBorderColor: =RGBA(8, 144, 144, 1)
                               RadiusBottomLeft: =8
@@ -214,11 +540,13 @@ Screens:
                               Color: =If(IsBlank(varTruck), RGBA(96, 108, 118, 1), RGBA(0, 112, 112, 1))
                               Font: =Font.'Segoe UI'
                               FontWeight: =FontWeight.Semibold
+                              AutoHeight: =true
                               Height: =32
                               PaddingLeft: =0
                               Size: =15
                               Text: |-
-                                =If(IsBlank(varTruck), "No truck selected yet", "Truck: " & varTruck)
+                                =If(IsBlank(varTruck), "Scan or type a registered truck to start", "✓ Truck: " & varTruck)
+                              Wrap: =true
                   - lblHomeNoAccess:
                       Control: Label@2.5.1
                       Properties:
@@ -257,7 +585,269 @@ Screens:
                         Text: ="You're offline. The run sheet still works and uploads when you're back in coverage. Checklists and declarations need signal."
                         Visible: =!Connection.Connected && varRole in ["Driver", "Reviewer", "Admin"]
                         Wrap: =true
-                  - lblHomeRunWaiting:
+                  - conHomeRunQueue:
+                      Control: GroupContainer@1.5.0
+                      Variant: AutoLayout
+                      Properties:
+                        Fill: =RGBA(226, 243, 242, 1)
+                        FillPortions: =0
+                        Height: =lblHomeRunQueue.Height + If(lblHomeRunQueueDetail.Visible, 8 + lblHomeRunQueueDetail.Height, 0) + 8 + 48 + If(btnHomeRunClear.Visible, 8 + 48, 0) + 24
+                        LayoutAlignItems: =LayoutAlignItems.Stretch
+                        LayoutDirection: =LayoutDirection.Vertical
+                        LayoutGap: =8
+                        LayoutMinHeight: =16
+                        LayoutMinWidth: =16
+                        PaddingBottom: =12
+                        PaddingLeft: =14
+                        PaddingRight: =14
+                        PaddingTop: =12
+                        RadiusBottomLeft: =12
+                        RadiusBottomRight: =12
+                        RadiusTopLeft: =12
+                        RadiusTopRight: =12
+                        Visible: =varRole in ["Driver", "Reviewer", "Admin"] && !IsEmpty(colRunQueue)
+                      Children:
+                        - lblHomeRunQueue:
+                            Control: Label@2.5.1
+                            Properties:
+                              AutoHeight: =true
+                              BorderStyle: =BorderStyle.None
+                              Color: =RGBA(31, 41, 51, 1)
+                              FillPortions: =0
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =40
+                              PaddingLeft: =0
+                              PaddingRight: =0
+                              Size: =13
+                              Wrap: =true
+                              Text: |-
+                                =With({n: CountRows(colRunQueue), p: CountRows(Filter(colInvoicePhotos, RunKey in colRunQueue.LocalKey && !Uploaded && StopKey in colQueueStops.LocalKey))},
+                                    If(varRunUploading, "Uploading " & If(n = 1, "your run sheet", n & " run sheets") & "… You can keep using the app.",
+                                        If(n = 1, "1 run sheet is", n & " run sheets are") & " waiting to upload: " &
+                                        Concat(colRunQueue, Title & " (" & Text(RunDate, "dd mmm") & ")", ", ") & "." &
+                                        If(p > 0, " " & p & If(p = 1, " invoice photo", " invoice photos") & " still to send.", "") &
+                                        If(!Connection.Connected, " They upload when you have signal.", "") &
+                                        If(IsBlank(varRunUploadError), "", " " & varRunUploadError)) &
+                                    If(IsBlank(varRunLastUpload), "", " Last upload " & Text(varRunLastUpload, If(IsToday(varRunLastUpload), "h:mm am/pm", "d mmm, h:mm am/pm")) & "."))
+                        - lblHomeRunQueueDetail:
+                            Control: Label@2.5.1
+                            Properties:
+                              AutoHeight: =true
+                              BorderStyle: =BorderStyle.None
+                              Color: =RGBA(96, 108, 118, 1)
+                              FillPortions: =0
+                              Font: =Font.'Segoe UI'
+                              Height: =20
+                              PaddingLeft: =0
+                              PaddingRight: =0
+                              Size: =11
+                              Wrap: =true
+                              Text: |-
+                                ="Details: " & varRunUploadDetail
+                              Visible: =!varRunUploading && !IsBlank(varRunUploadDetail)
+                        - btnHomeRunUpload:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              BorderColor: =RGBA(8, 144, 144, 1)
+                              BorderStyle: =BorderStyle.Solid
+                              BorderThickness: =2
+                              Color: =RGBA(0, 112, 112, 1)
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(255, 255, 255, 1)
+                              DisabledFill: =RGBA(186, 198, 200, 1)
+                              Fill: =RGBA(255, 255, 255, 1)
+                              FillPortions: =0
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =48
+                              HoverBorderColor: =RGBA(8, 144, 144, 1)
+                              HoverColor: =RGBA(0, 112, 112, 1)
+                              HoverFill: =RGBA(226, 243, 242, 1)
+                              PressedBorderColor: =RGBA(0, 112, 112, 1)
+                              PressedColor: =RGBA(0, 112, 112, 1)
+                              PressedFill: =RGBA(226, 243, 242, 1)
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
+                              Size: =14
+                              DisplayMode: =If(Connection.Connected && !varRunUploading, DisplayMode.Edit, DisplayMode.Disabled)
+                              OnSelect: |-
+                                =If(Connection.Connected && !varRunUploading && !IsEmpty(colRunQueue),
+                                    Set(varRunUploading, true);
+                                    UpdateContext({ctxConfirmClear: false});
+                                    Clear(colRunSyncErrors);
+                                    Clear(colRunSent);
+                                    // 1. invoice photos (they carry RunKey / StopKey, so they don't wait for the trip or stops)
+                                    // Photos taken before 11 Dec 2026 have no PhotoKey: give them one and save it before sending, so every resend uses the same key
+                                    ClearCollect(colQKeyless, Filter(colInvoicePhotos, !Uploaded && IsBlank(PhotoKey)));
+                                    ForAll(colQKeyless As o,
+                                        UpdateIf(colInvoicePhotos, RunKey = o.RunKey && StopKey = o.StopKey && Slot = o.Slot && IsBlank(PhotoKey), {PhotoKey: Text(GUID())}));
+                                    If(!IsEmpty(colQKeyless), IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); true, false));
+                                    Clear(colQKeyless);
+                                    ClearCollect(colQPhotos, Filter(colInvoicePhotos, RunKey in colRunQueue.LocalKey && !Uploaded && StopKey in colQueueStops.LocalKey));
+                                    ForAll(colQPhotos As p,
+                                        With({s: LookUp(colQueueStops, LocalKey = p.StopKey), t: LookUp(colRunQueue, LocalKey = p.RunKey)},
+                                            IfError(
+                                                With({r: 'SaveFleetPhotos'.Run(t.Title, "Invoice", "Stop " & s.StopOrder & " · Invoice " & p.Slot, Coalesce(s.ID, 0), "Run Sheet Details",
+                                                    {file: {name: "invoice.jpg", contentBytes: p.Img}, text_4: p.RunKey, text_5: p.StopKey, text_6: p.PhotoKey})},
+                                                    // Sent only when the flow replies with the saved file's ID (11 Dec 2026); otherwise the photo stays on the phone
+                                                    If(Coalesce(r.itemid, 0) > 0,
+                                                        UpdateIf(colInvoicePhotos, PhotoKey = p.PhotoKey, {Img: Blank(), Uploaded: true});
+                                                        Collect(colRunSent, {What: "Photo"}); true,
+                                                        Collect(colRunSyncErrors, {
+                                                            Msg: "An invoice photo (stop " & s.StopOrder & ", " & t.Title & ") didn't save. It's kept on this phone; tap Upload now to try again.",
+                                                            Detail: "The photo library didn't confirm the save."}); false)),
+                                                Collect(colRunSyncErrors, {
+                                                    Msg: "Couldn't upload an invoice photo (stop " & s.StopOrder & ", " & t.Title & "). Check your signal and tap Upload now.",
+                                                    Detail: FirstError.Message}); false)));
+                                    IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); true, false);
+                                    // 2. trips: if SharePoint already has this run (reply lost on weak signal), reuse it instead of adding another
+                                    ClearCollect(colQTrips, Filter(colRunQueue, IsBlank(ID)));
+                                    ForAll(colQTrips As q,
+                                        With({ex: IfError(LookUp('Run Sheets', RunKey = q.LocalKey), Blank())},
+                                            If(!IsBlank(ex),
+                                                Patch(colRunQueue, LookUp(colRunQueue, LocalKey = q.LocalKey), {ID: ex.ID, Synced: true});
+                                                Collect(colRunSent, {What: "Trip"}),
+                                                IfError(
+                                                    With({r: Patch('Run Sheets', Defaults('Run Sheets'), {
+                                                            Title: q.Title,
+                                                            RunDate: q.RunDate,
+                                                            DateofDrive: q.DateofDrive,
+                                                            Driver: q.DriverName,
+                                                            DriverName: q.DriverName,
+                                                            Partner: q.Partner,
+                                                            Area: q.Area,
+                                                            NoofInvoices: q.NoofInvoices,
+                                                            StartMileage: q.StartMileage,
+                                                            ExpectedDeparture: q.ExpectedDeparture,
+                                                            TimeReturned: q.TimeReturned,
+                                                            EndMileage: q.EndMileage,
+                                                            AnalogTemp_x002e_: q.AnalogTemp,
+                                                            TemponPlugIn: q.PlugInTemp,
+                                                            QtyonBalanceRecovery: q.BalanceQty,
+                                                            InvoiceBalanced: q.InvoiceBalanced,
+                                                            NoofStops: CountRows(Filter(colQueueStops, RunKey = q.LocalKey)),
+                                                            NoofInvoicePhotos: Sum(Filter(colQueueStops, RunKey = q.LocalKey), NoofInvoices),
+                                                            RunKey: q.LocalKey,
+                                                            Status: {Value: "Open"},
+                                                            ActiveYes_x002f_No: true
+                                                        })},
+                                                        Patch(colRunQueue, LookUp(colRunQueue, LocalKey = q.LocalKey), {ID: r.ID, Synced: true});
+                                                        Collect(colRunSent, {What: "Trip"})),
+                                                    Collect(colRunSyncErrors, {
+                                                        Msg: "Couldn't send the trip for " & q.Title & " (" & Text(q.RunDate, "dd mmm") & "). Check your signal and tap Upload now.",
+                                                        Detail: FirstError.Message})))));
+                                    IfError(SaveData(colRunQueue, "fcRunQueue"); true, false);
+                                    // 3. stops: same check, by trip and stop number, before adding
+                                    Clear(colQExisting);
+                                    ForAll(Filter(colRunQueue, !IsBlank(ID)) As q,
+                                        Collect(colQExisting, ShowColumns(Filter('Run Sheet Details', RunSheetID = q.ID), ID, RunSheetID, StopOrder)));
+                                    ClearCollect(colQStops, Filter(colQueueStops, IsBlank(ID) && RunKey in Filter(colRunQueue, !IsBlank(ID)).LocalKey));
+                                    ForAll(colQStops As s,
+                                        With({tid: LookUp(colRunQueue, LocalKey = s.RunKey).ID},
+                                            With({ex: LookUp(colQExisting, RunSheetID = tid && StopOrder = s.StopOrder)},
+                                                If(!IsBlank(ex),
+                                                    UpdateIf(colQueueStops, LocalKey = s.LocalKey, {ID: ex.ID, Synced: true});
+                                                    Collect(colRunSent, {What: "Stop"}),
+                                                    IfError(
+                                                        With({r: Patch('Run Sheet Details', Defaults('Run Sheet Details'), {
+                                                                Title: s.Title,
+                                                                RunSheet: {Id: tid, Value: Text(tid)},
+                                                                RunSheetID: tid,
+                                                                StopOrder: s.StopOrder,
+                                                                TimeOut: s.TimeOut,
+                                                                NoofCtns: s.NoofCtns,
+                                                                NoofInvoices: s.NoofInvoices,
+                                                                ArriveTime: s.ArriveTime,
+                                                                TruckTemp: s.TruckTemp,
+                                                                StartOpTime: s.StartOpTime,
+                                                                CompleteOpTime: s.CompleteOpTime,
+                                                                Duration: s.Duration,
+                                                                HSEQComments: s.HSEQComments,
+                                                                Active: true
+                                                            })},
+                                                            UpdateIf(colQueueStops, LocalKey = s.LocalKey, {ID: r.ID, Synced: true});
+                                                            Collect(colQExisting, {ID: r.ID, RunSheetID: tid, StopOrder: s.StopOrder});
+                                                            Collect(colRunSent, {What: "Stop"})),
+                                                        Collect(colRunSyncErrors, {
+                                                            Msg: "Couldn't upload stop " & s.StopOrder & " (" & LookUp(colRunQueue, LocalKey = s.RunKey).Title & "). Check your signal and tap Upload now.",
+                                                            Detail: FirstError.Message}))))));
+                                    IfError(SaveData(colQueueStops, "fcQueueStops"); true, false);
+                                    // 4. a run leaves the phone once its trip, every stop and every photo are in
+                                    ClearCollect(colQDone, Filter(colRunQueue As q, !IsBlank(q.ID) &&
+                                        IsEmpty(Filter(colQueueStops, RunKey = q.LocalKey && IsBlank(ID))) &&
+                                        IsEmpty(Filter(colInvoicePhotos, RunKey = q.LocalKey && !Uploaded && StopKey in colQueueStops.LocalKey))));
+                                    ForAll(colQDone As d,
+                                        RemoveIf(colInvoicePhotos, RunKey = d.LocalKey);
+                                        RemoveIf(colQueueStops, RunKey = d.LocalKey);
+                                        RemoveIf(colRunQueue, LocalKey = d.LocalKey));
+                                    IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); SaveData(colQueueStops, "fcQueueStops"); SaveData(colRunQueue, "fcRunQueue"); true, false);
+                                    // Plain message for the driver; the raw SharePoint / flow text goes to lblHomeRunQueueDetail
+                                    Set(varRunUploadError, If(IsEmpty(colRunSyncErrors), "",
+                                        First(colRunSyncErrors).Msg & If(CountRows(colRunSyncErrors) > 1, " " & (CountRows(colRunSyncErrors) - 1) & " more didn't upload either.", "")));
+                                    Set(varRunUploadDetail, Coalesce(First(colRunSyncErrors).Detail, ""));
+                                    If(!IsEmpty(colRunSent),
+                                        Set(varRunLastUpload, Now());
+                                        ClearCollect(colRunLastUpload, {At: varRunLastUpload});
+                                        IfError(SaveData(colRunLastUpload, "fcRunLastUpload"); true, false));
+                                    Set(varRunUploading, false);
+                                    If(!IsEmpty(colQDone), Set(varPopup, {Kind: "Success", Msg: If(CountRows(colQDone) = 1, "Run sheet", CountRows(colQDone) & " run sheets") & " uploaded. Thank you.", Detail: ""})))
+                              Text: |-
+                                =If(varRunUploading, "Uploading…", "Upload now")
+                        - btnHomeRunClear:
+                            Control: Classic/Button@2.2.0
+                            Properties:
+                              BorderColor: =RGBA(8, 144, 144, 1)
+                              BorderStyle: =BorderStyle.Solid
+                              BorderThickness: =2
+                              Color: =RGBA(0, 112, 112, 1)
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(255, 255, 255, 1)
+                              DisabledFill: =RGBA(186, 198, 200, 1)
+                              Fill: =RGBA(255, 255, 255, 1)
+                              FillPortions: =0
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =48
+                              HoverBorderColor: =RGBA(8, 144, 144, 1)
+                              HoverColor: =RGBA(0, 112, 112, 1)
+                              HoverFill: =RGBA(226, 243, 242, 1)
+                              PressedBorderColor: =RGBA(0, 112, 112, 1)
+                              PressedColor: =RGBA(0, 112, 112, 1)
+                              PressedFill: =RGBA(226, 243, 242, 1)
+                              RadiusBottomLeft: =10
+                              RadiusBottomRight: =10
+                              RadiusTopLeft: =10
+                              RadiusTopRight: =10
+                              Size: =14
+                              Visible: |-
+                                =!varRunUploading && !IsEmpty(Filter(colRunQueue As q, !IsBlank(q.ID) && IsEmpty(Filter(colQueueStops, RunKey = q.LocalKey && IsBlank(ID))) &&
+                                    (varRole in ["Reviewer", "Admin"] || IsEmpty(Filter(colInvoicePhotos, RunKey = q.LocalKey && !Uploaded)))))
+                              OnSelect: |-
+                                =If(!ctxConfirmClear,
+                                    UpdateContext({ctxConfirmClear: true}),
+                                    // Only runs whose trip and stops are already in SharePoint. A run with invoice photos still waiting can only be
+                                    // removed by a Reviewer or Admin (11 Dec 2026), because those photos are deleted with it.
+                                    ClearCollect(colQDone, Filter(colRunQueue As q, !IsBlank(q.ID) && IsEmpty(Filter(colQueueStops, RunKey = q.LocalKey && IsBlank(ID))) &&
+                                        (varRole in ["Reviewer", "Admin"] || IsEmpty(Filter(colInvoicePhotos, RunKey = q.LocalKey && !Uploaded)))));
+                                    With({lost: CountRows(Filter(colInvoicePhotos, RunKey in colQDone.LocalKey && !Uploaded))},
+                                        ForAll(colQDone As d,
+                                            RemoveIf(colInvoicePhotos, RunKey = d.LocalKey);
+                                            RemoveIf(colQueueStops, RunKey = d.LocalKey);
+                                            RemoveIf(colRunQueue, LocalKey = d.LocalKey));
+                                        IfError(SaveData(colInvoicePhotos, "fcRunPhotos"); SaveData(colQueueStops, "fcQueueStops"); SaveData(colRunQueue, "fcRunQueue"); true, false);
+                                        UpdateContext({ctxConfirmClear: false});
+                                        Set(varPopup, If(lost > 0,
+                                            {Kind: "Warning", Msg: "Removed from this phone. " & lost & If(lost = 1, " invoice photo that hadn't uploaded was", " invoice photos that hadn't uploaded were") & " deleted, so check the run in Fleet Photos.", Detail: ""},
+                                            {Kind: "Info", Msg: "Removed from this phone. The trip and stops are in SharePoint.", Detail: ""}))))
+                              Text: |-
+                                =If(ctxConfirmClear,
+                                    With({n: CountRows(Filter(colInvoicePhotos, !Uploaded && varRole in ["Reviewer", "Admin"] && RunKey in Filter(colRunQueue As q, !IsBlank(q.ID) && IsEmpty(Filter(colQueueStops, RunKey = q.LocalKey && IsBlank(ID)))).LocalKey))},
+                                        If(n > 0, "Tap again: deletes " & n & If(n = 1, " unsent photo", " unsent photos"), "Tap again to remove")),
+                                    "Remove sent runs from this phone")
+                  - lblHomeUploading:
                       Control: Label@2.5.1
                       Properties:
                         PaddingBottom: =12
@@ -265,16 +855,19 @@ Screens:
                         AutoHeight: =true
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(31, 41, 51, 1)
-                        Fill: =RGBA(226, 243, 242, 1)
+                        Fill: =If(varUploading, RGBA(226, 243, 242, 1), RGBA(254, 246, 204, 1))
                         FillPortions: =0
                         Font: =Font.'Segoe UI'
                         FontWeight: =FontWeight.Semibold
-                        Height: =76
+                        Height: =56
                         PaddingLeft: =14
                         PaddingRight: =14
                         Size: =13
-                        Text: ="Your run sheet is saved on this phone but not submitted yet. Open Run sheet when you have signal and tap Upload now."
-                        Visible: =varRole in ["Driver", "Reviewer", "Admin"] && !IsEmpty(colLocalRun) && First(colLocalRun).PendingSubmit
+                        Text: |-
+                          =If(varUploading,
+                              "Uploading checklist photos: " & (varUploadTotal - CountRows(colPendingPhotos)) & " of " & varUploadTotal & " sent. You can keep using the app.",
+                              CountRows(colPendingPhotos) & If(CountRows(colPendingPhotos) = 1, " checklist photo is", " checklist photos are") & " waiting on this phone. " & If(Connection.Connected, "Go back to this screen to try again.", "They'll send when you have signal."))
+                        Visible: =!IsEmpty(colPendingPhotos)
                         Wrap: =true
                   - lblHomeActions:
                       Control: Label@2.5.1
@@ -292,14 +885,14 @@ Screens:
                   - btnFleetChecklist:
                       Control: Classic/Button@2.2.0
                       Properties:
-                        Visible: =varRole in ["Driver", "Reviewer", "Admin"]
+                        Visible: =varRole in ["Driver", "Reviewer", "Admin"] && !IsBlank(varTruck)
                         BorderColor: =RGBA(0, 0, 0, 0)
                         BorderStyle: =BorderStyle.None
                         Color: =RGBA(255, 255, 255, 1)
                         DisabledBorderColor: =RGBA(0, 0, 0, 0)
                         DisabledColor: =RGBA(255, 255, 255, 1)
                         DisabledFill: =RGBA(186, 198, 200, 1)
-                        DisplayMode: =If(!Connection.Connected, DisplayMode.Disabled, If(IsBlank(varTruck), DisplayMode.Disabled, DisplayMode.Edit))
+                        DisplayMode: =If(!Connection.Connected || IsBlank(varTruck) || !IsEmpty(colDraft), DisplayMode.Disabled, DisplayMode.Edit)
                         Fill: =RGBA(8, 144, 144, 1)
                         Font: =Font.'Segoe UI'
                         FontWeight: =FontWeight.Semibold
@@ -311,8 +904,11 @@ Screens:
                           =Set(varReviewing, false);
                           Set(varCheck, Blank());
                           Clear(colPhotos);
+                          ClearCollect(colDraft, {f: "_truck", a: varTruck, c: ""}, {f: "_started", a: Text(Now(), "ddd d mmm, hh:mm"), c: ""});
+                          IfError(SaveData(colDraft, "fcCheckDraft"); SaveData(colPhotos, "fcCheckPhotos"); true, false);
                           NewForm(frmPreTrip);
-                          Navigate(scrPreTrip)
+                          Set(varTruckInfo, Blank());
+                          Navigate(scrPreTrip, ScreenTransition.None, {ctxPage: 1, ctxSec: "cabin"})
                         PressedBorderColor: =RGBA(0, 0, 0, 0)
                         PressedColor: =RGBA(255, 255, 255, 1)
                         PressedFill: =RGBA(0, 112, 112, 1)
@@ -321,12 +917,12 @@ Screens:
                         RadiusTopLeft: =10
                         RadiusTopRight: =10
                         Size: =15
-                        Text: =If(IsBlank(varTruck), "Select a truck first", "Start fleet checklist")
+                        Text: =If(!IsEmpty(colDraft), "Finish or discard your checklist first", "Start fleet checklist")
                   - btnDriverDeclaration:
                       Control: Classic/Button@2.2.0
                       Properties:
                         DisplayMode: =If(Connection.Connected, DisplayMode.Edit, DisplayMode.Disabled)
-                        Visible: =varRole in ["Driver", "Reviewer", "Admin"]
+                        Visible: =varRole in ["Driver", "Reviewer", "Admin"] && !IsBlank(varTruck)
                         BorderColor: =RGBA(8, 144, 144, 1)
                         BorderStyle: =BorderStyle.Solid
                         BorderThickness: =2
@@ -354,7 +950,7 @@ Screens:
                   - btnRunSheet:
                       Control: Classic/Button@2.2.0
                       Properties:
-                        Visible: =varRole in ["Driver", "Reviewer", "Admin"]
+                        Visible: =varRole in ["Driver", "Reviewer", "Admin"] && (!IsBlank(varTruck) || !IsEmpty(colLocalRun))
                         BorderColor: =RGBA(8, 144, 144, 1)
                         BorderStyle: =BorderStyle.Solid
                         BorderThickness: =2
@@ -370,7 +966,17 @@ Screens:
                         HoverColor: =RGBA(0, 112, 112, 1)
                         HoverFill: =RGBA(226, 243, 242, 1)
                         OnSelect: |-
-                          =IfError(LoadData(colLocalRun, "fcRunHeader", true); LoadData(colRunStops, "fcRunStops", true); true, false);
+                          =Clear(colLocalRun);
+                          Clear(colRunStops);
+                          IfError(LoadData(colLocalRun, "fcRunHeader", true); LoadData(colRunStops, "fcRunStops", true); true, false);
+                          // Older app versions added the saved stops again every time the run sheet opened: keep one of each
+                          ClearCollect(colStopsTmp, ForAll(Distinct(colRunStops, LocalKey) As k,
+                              With({c: Filter(colRunStops, LocalKey = k.Value)}, If(IsEmpty(Filter(c, !IsBlank(ID))), First(c), First(Filter(c, !IsBlank(ID)))))));
+                          If(CountRows(colStopsTmp) < CountRows(colRunStops),
+                              ClearCollect(colRunStops, colStopsTmp);
+                              IfError(SaveData(colRunStops, "fcRunStops"); true, false));
+                          Clear(colStopsTmp);
+                          If(IsEmpty(colInvoicePhotos), IfError(LoadData(colInvoicePhotos, "fcRunPhotos", true); true, false));
                           If(!IsEmpty(colLocalRun),
                               Set(varRunSheet, First(colLocalRun)),
                               Clear(colRunStops);
@@ -391,12 +997,11 @@ Screens:
                                   ExpectedArrival: "",
                                   TimeReturned: "",
                                   EndMileage: Value(""),
-                                  BalanceInvoice: "",
                                   AnalogTemp: Value(""),
                                   PlugInTemp: Value(""),
                                   BalanceQty: Value(""),
                                   InvoiceBalanced: false}, Blank())));
-                          If(!IsBlank(varRunSheet), Notify("Carrying on with your run for " & varRunSheet.Title, NotificationType.Information));
+                          If(!IsBlank(varRunSheet), Set(varPopup, {Kind: "Info", Msg: "Carrying on with your run for " & varRunSheet.Title, Detail: ""}));
                           Navigate(scrRunSheet)
                         PressedBorderColor: =RGBA(0, 112, 112, 1)
                         PressedColor: =RGBA(0, 112, 112, 1)
@@ -406,7 +1011,8 @@ Screens:
                         RadiusTopLeft: =10
                         RadiusTopRight: =10
                         Size: =15
-                        Text: ="Run sheet"
+                        Text: |-
+                          =If(IsEmpty(colLocalRun), "Run sheet", "Carry on run sheet · " & First(colLocalRun).Title)
                   - btnReviewChecklists:
                       Control: Classic/Button@2.2.0
                       Properties:
@@ -434,7 +1040,8 @@ Screens:
                         RadiusTopLeft: =10
                         RadiusTopRight: =10
                         Size: =15
-                        Text: ="Review and sign-off"
+                        Text: |-
+                          ="Review and sign-off" & If(Coalesce(varReviewWaiting, 0) > 0, " (" & varReviewWaiting & " waiting)", "")
                   - btnManageUsers:
                       Control: Classic/Button@2.2.0
                       Properties:
@@ -464,3 +1071,207 @@ Screens:
                         RadiusTopRight: =10
                         Size: =15
                         Text: ="Manage users"
+                  - lblHomeVersion:
+                      Control: Label@2.5.1
+                      Properties:
+                        Align: =Align.Center
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(96, 108, 118, 1)
+                        FillPortions: =0
+                        Font: =Font.'Segoe UI'
+                        Height: =32
+                        PaddingLeft: =0
+                        PaddingTop: =8
+                        Size: =11
+                        Text: ="App version " & varAppVersion
+      - conHomeNotFound:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Height: =Parent.Height
+            Visible: =ctxTruckNotFound
+            Width: =Parent.Width
+            X: =0
+            Y: =0
+          Children:
+            - recHomeNotFoundShade:
+                Control: Rectangle@2.3.0
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 0)
+                  Fill: =RGBA(31, 41, 51, 0.55)
+                  Height: =Parent.Height
+                  Width: =Parent.Width
+                  X: =0
+                  Y: =0
+            - conHomeNotFoundCard:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  DropShadow: =DropShadow.Bold
+                  Fill: =RGBA(255, 255, 255, 1)
+                  Height: =48 + lblHomeNotFound.Height + 12 + lblHomeNotFoundRead.Height + 12 + 56
+                  LayoutAlignItems: =LayoutAlignItems.Stretch
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutGap: =12
+                  PaddingBottom: =24
+                  PaddingLeft: =24
+                  PaddingRight: =24
+                  PaddingTop: =24
+                  RadiusBottomLeft: =12
+                  RadiusBottomRight: =12
+                  RadiusTopLeft: =12
+                  RadiusTopRight: =12
+                  Width: =Min(Parent.Width - 32, 400)
+                  X: =(Parent.Width - Self.Width) / 2
+                  Y: =(Parent.Height - Self.Height) / 2
+                Children:
+                  - lblHomeNotFound:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(196, 49, 75, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Bold
+                        Height: =30
+                        PaddingLeft: =0
+                        Size: =17
+                        Text: ="Vehicle not found. Please try again."
+                        Wrap: =true
+                  - lblHomeNotFoundRead:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(96, 108, 118, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =24
+                        PaddingLeft: =0
+                        Size: =13
+                        Text: |-
+                          =If(IsEmpty(colTrucks), "The truck list hasn't loaded on this phone yet. Open the app once with signal.", "Read: " & ctxTruckTried & ". Only trucks registered in the GF Fleet Trucks list can be used.")
+                        Wrap: =true
+                  - btnHomeNotFoundOK:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 0)
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(255, 255, 255, 1)
+                        Fill: =RGBA(8, 144, 144, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =56
+                        HoverBorderColor: =RGBA(0, 0, 0, 0)
+                        HoverColor: =RGBA(255, 255, 255, 1)
+                        HoverFill: =RGBA(0, 112, 112, 1)
+                        OnSelect: |-
+                          =UpdateContext({ctxTruckNotFound: false, ctxTruckTried: ""});
+                          Reset(txtTruck)
+                        PressedBorderColor: =RGBA(0, 0, 0, 0)
+                        PressedColor: =RGBA(255, 255, 255, 1)
+                        PressedFill: =RGBA(0, 112, 112, 1)
+                        RadiusBottomLeft: =10
+                        RadiusBottomRight: =10
+                        RadiusTopLeft: =10
+                        RadiusTopRight: =10
+                        Size: =15
+                        Text: ="OK"
+      - conHomePopup:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Height: =Parent.Height
+            Visible: =!IsBlank(varPopup)
+            Width: =Parent.Width
+            X: =0
+            Y: =0
+          Children:
+            - recHomePopupShade:
+                Control: Rectangle@2.3.0
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 0)
+                  Fill: =RGBA(31, 41, 51, 0.55)
+                  Height: =Parent.Height
+                  Width: =Parent.Width
+                  X: =0
+                  Y: =0
+            - conHomePopupCard:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  DropShadow: =DropShadow.Bold
+                  Fill: =RGBA(255, 255, 255, 1)
+                  Height: =48 + 40 + 12 + lblHomePopupMsg.Height + If(lblHomePopupDetail.Visible, 12 + lblHomePopupDetail.Height, 0) + 12 + 56
+                  LayoutAlignItems: =LayoutAlignItems.Stretch
+                  LayoutDirection: =LayoutDirection.Vertical
+                  LayoutGap: =12
+                  PaddingBottom: =24
+                  PaddingLeft: =24
+                  PaddingRight: =24
+                  PaddingTop: =24
+                  RadiusBottomLeft: =12
+                  RadiusBottomRight: =12
+                  RadiusTopLeft: =12
+                  RadiusTopRight: =12
+                  Width: =Min(Parent.Width - 32, 400)
+                  X: =(Parent.Width - Self.Width) / 2
+                  Y: =(Parent.Height - Self.Height) / 2
+                Children:
+                  - icoHomePopupKind:
+                      Control: Classic/Icon@2.5.0
+                      Properties:
+                        AlignInContainer: =AlignInContainer.Start
+                        Color: =Switch(varPopup.Kind, "Error", RGBA(196, 49, 75, 1), "Warning", RGBA(214, 150, 0, 1), "Info", RGBA(8, 144, 144, 1), RGBA(46, 160, 67, 1))
+                        Height: =40
+                        Icon: =Switch(varPopup.Kind, "Error", Icon.Error, "Warning", Icon.Warning, "Info", Icon.Information, Icon.CheckBadge)
+                        Width: =40
+                  - lblHomePopupMsg:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =Switch(varPopup.Kind, "Error", RGBA(196, 49, 75, 1), "Warning", RGBA(156, 104, 0, 1), RGBA(0, 112, 112, 1))
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Bold
+                        Height: =30
+                        PaddingLeft: =0
+                        Size: =17
+                        Text: =varPopup.Msg
+                        Wrap: =true
+                  - lblHomePopupDetail:
+                      Control: Label@2.5.1
+                      Properties:
+                        AutoHeight: =true
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(96, 108, 118, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =24
+                        PaddingLeft: =0
+                        Size: =12
+                        Text: |-
+                          ="Details: " & varPopup.Detail
+                        Visible: =!IsBlank(varPopup.Detail)
+                        Wrap: =true
+                  - btnHomePopupOK:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 0)
+                        BorderStyle: =BorderStyle.None
+                        Color: =RGBA(255, 255, 255, 1)
+                        Fill: =RGBA(8, 144, 144, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =56
+                        HoverBorderColor: =RGBA(0, 0, 0, 0)
+                        HoverColor: =RGBA(255, 255, 255, 1)
+                        HoverFill: =RGBA(0, 112, 112, 1)
+                        OnSelect: =Set(varPopup, Blank())
+                        PressedBorderColor: =RGBA(0, 0, 0, 0)
+                        PressedColor: =RGBA(255, 255, 255, 1)
+                        PressedFill: =RGBA(0, 112, 112, 1)
+                        RadiusBottomLeft: =10
+                        RadiusBottomRight: =10
+                        RadiusTopLeft: =10
+                        RadiusTopRight: =10
+                        Size: =15
+                        Text: ="OK"

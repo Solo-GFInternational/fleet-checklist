@@ -256,7 +256,7 @@ Work moved to a **Power Apps canvas app** over the SharePoint lists on the Fleet
 
 - **Run sheet in one screen** (not start/stop/end screens); unlimited stops (~70 per run is normal).
 - **Yes/No answers are checkboxes**, ticked = Yes, unticked = No. Manager sign-off fields stay drop-downs. `Classic/CheckBox` has no `AccessibleLabel` (paste error PA2108).
-- **Accessory Checks** (Krish Kumar, email 16 Nov): 3 dates + 15 Yes/No items + comments added to Fleet Checklist (internal names `Acc…`, see `files/Fleet Checklist - Accessory Checks columns.md`). Every item needs its own photo; Submit stays locked until the odometer photo and all 18 accessory photos are taken. Five items overlap existing checklist questions; still to confirm with Krish.
+- **Accessory Checks** (Krish Kumar, email 16 Nov): 3 dates + 15 Yes/No items + comments added to Fleet Checklist (internal names `Acc…`, see `files/instructions/Fleet Checklist - Accessory Checks columns.md`). Every item needs its own photo; Submit stays locked until the odometer photo and all 18 accessory photos are taken. Five items overlap existing checklist questions; still to confirm with Krish.
 - **Next Service Due (km)** (`NextServiceDue`, number) added under the odometer.
 - **Columns are created with scripts run in the browser console** on the site (`scripts/create_columns.js`, `create_accessory_columns.js`, `create_app_users.js`; dry run first). SharePoint adds new columns to the default view only; show them with *Show/hide columns*.
 - **Delegation fix:** stops were filtered on the `RunSheet` lookup, which SharePoint can't do server-side (only the first 500 rows would be searched). Added a number column **`RunSheetID`** to Run Sheet Details; the app writes and filters on it. Older stops without it don't show.
@@ -284,11 +284,76 @@ Work moved to a **Power Apps canvas app** over the SharePoint lists on the Fleet
 - **Run sheet is add-only:** nothing is written until Submit; then the trip (Status Open) and its stops are created as new rows. Sent stops can't be edited in the app. "In Progress" is no longer written, so Team Leaders don't see a run until it's submitted.
 - **Lessons from building the flow:** rename actions before referencing them; fill fields from the Expression tab only (SharePoint tokens add Apply to each loops); make both Respond steps identical by copying; a flow created from Studio's pane keeps an automatic `PowerAppV2->…` name in the app (fixed with Save As + re-add); one-line YAML values containing `: ` break the paste (PA1001).
 
+## Update 23 Nov 2026 (later): meeting with Pawan's team
+
+- **Checklist:**
+  - Reordered (first Licence and Odometer, Cabin, Electrical, Tyres, Leaks; then on 24 Nov by the user to follow the driver around the truck): In the cabin (licence, odometer and the Safety and General items), expiry and weight stickers, walk-around 1 for electrical, walk-around 2 for body, engine and tyres. Accessory Checks that repeated a main item replaced it; Money bag removed.
+  - Reworded so each item states what the driver should see, in 7 words at most, e.g. "Battery water at top mark". There's no instruction line, by the user's decision after a first, longer draft. The wording goes to Pawan for approval (`files/official-docs/Fleet Checklist - item wording for approval.md`).
+  - Every item is now an explicit **Yes / No** with a comment on No. This replaces the 19 Nov rule where ticked = Yes and unticked = No.
+  - Comments on No moved from one `<field>Cmt` column per item to a child list, **GF Fleet Checklist Defects** (one row per No, with the comment), by the user's decision: 60-odd mostly empty columns on Fleet Checklist, and the list doubles as a defect register.
+  - Added: licence, glass checks for the driver's and passenger's side windows (the existing windscreens item stays), net/gross weight photo, accident imagery, and truck profile photos (Front, Rear, Left, Right).
+  - Money Box removed. One photo per tyre.
+  - Cabin tilting and underneath greasing are weekly and reviewer-only. The app shows "inspection conducted on … by …" when the truck was already done that week (user's design).
+  - Truck number locked once set on Home. Site required.
+  - The screen is now generated from `scripts/checklist_items.json`.
+- **Trucks list** (GF Fleet Trucks) for truck type and number of tyres. Krish to send the full table. Which items each truck type sees is still to confirm.
+- **Run sheet:**
+  - Actual departure time only.
+  - HH : MM time entry.
+  - Arrive time first, "time left the premises" last.
+  - Invoices per stop, each with an in-app photo. No gallery, by the user's decision.
+  - Photos upload whenever there's signal.
+  - The invoice PDF is added to the user's existing **Run Sheet - Submission email** flow (user's choice over a separate Power Apps-called flow, 24 Nov 2026). The flow waits for every stop and photo using `NoofStops` / `NoofInvoicePhotos` / `RunKey`, which the app writes on the trip.
+- **Daily review:** reviewers give each driver 1–5 stars a day, with an optional comment. The driver sees it on Home on their next shift (named "Daily review" by the user).
+- **Deferred:**
+  - Reading COF and blower dates by scanning (needs label samples; printed text would need AI Builder).
+  - Invoice document scanning.
+  - Phase 2 Driver Assessment with an Assessor role.
+- The cut-off meeting note about truck numbers was dropped.
+- **Four checklist improvements (user's choice, same day):** COF / blower / truck service dates read from the Trucks list with an Expired / Due soon / OK status (date picker + photo only as fallback) (an odometer sanity check was also built, then removed with the Trucks list's odometer columns at the user's request); a draft saved on the phone with Carry on / Discard on Home, plus a local retry queue for defect rows and photos that fail after save; and one section per page with Back / Next and a progress bar.
+
+## Update 24 Nov 2026: Krish's reply on the wording
+
+- Krish Kumar (Logistics Manager) asked to remove four In the cabin items: Drivers PPE, Hand Torch, Rain Coat and Helmet, and Braking Angle Blocks. They're hidden (columns kept), and the checklist screen and wording documents are regenerated.
+- He sent the truck list (Truck Details.xlsx) for the GF Fleet Trucks import.
+- He'll sit with Solomone to review and edit the wording before the checklist is finalised, so the wording isn't final yet.
+
+## Update 24 Nov 2026: no invoice PDF, photos attached instead
+
+- The submission email flow is built from the user's export by `scripts/build_submission_email_flow.py` and imported as a package, instead of edited by hand.
+- Three ways of making the invoice PDF were tried, and none works in this tenant:
+  - OneDrive *Convert file*: the flow owner's OneDrive for Business connection wouldn't work.
+  - SharePoint `?format=pdf` through *Send an HTTP request to SharePoint*: the test run stopped with a 302 redirect, and the connector hides the redirect address, so it can't be followed.
+  - Word Online (Business) *Convert to PDF*: not included in the company's M365 licence.
+  - The remaining converters are premium or third-party connectors.
+- **Decision (user):** no PDF. The email attaches the run's invoice photos as JPEGs (newest copy of each, as many as fit in about 19 MB) and links to Fleet Photos filtered by the run's `RunKey`. Only the SharePoint and Outlook connections are used.
+- `scripts/create_test_runsheet.js` now sends a run the way the app does (trip once as Open, then stops, then generated JPEG "TEST INVOICE" photos, plus a retake), so the whole flow can be tested without a phone.
+
+## Update 24 Nov 2026: photo flow renamed to SaveFleetPhotos
+
+- After the RunKey / StopKey inputs were added, Power Apps Studio kept seeing the old 6-input SaveFleetPhoto ("Invalid number of arguments: received 8, expected 5-6") even after removing and re-adding the flow. The user cloned it as **SaveFleetPhotos**; scrRunSheet, scrHome and scrPreTrip (generator) now call that, and the docs use the new name. The old SaveFleetPhoto can be turned off once the new one is confirmed working.
+
 ## Suggested next steps
 
-1. Paste the latest screens, refresh data sources, and test on a phone (including airplane mode for the run sheet).
-2. Confirm roles with Krish, then share and publish (see the access guide).
-3. Confirm the SaveFleetPhoto library and add a photo strip to the review screen.
-4. Krish's remaining meeting items: Trade Issue email (total vs actual quantity), Run Sheet Submission email, Fleet Checklist to Excel/MEX email.
-5. Decide whether the fleet checklist and declaration need to work offline too.
-6. Consider `git init` so changes are tracked.
+1. Run the new scripts:
+   - `create_checklist_v2_columns.js`
+   - `create_trucks_list.js`
+   - `create_runsheet_v2_columns.js`
+   - `create_daily_reviews.js`
+2. Add the new lists as data sources and refresh Fleet Checklist, Run Sheet Details and the photo library.
+3. Add the two SaveFleetPhoto inputs, then re-add the flow in the app.
+4. Paste every screen and test on a phone, including airplane mode for the run sheet.
+5. Update the Run Sheet - Submission email flow: wait loop, invoice photos attached, and Update item moved out of the loop (setup guide step 2.2).
+6. Send the wording document to Pawan. Once approved, run the column script in rename mode.
+7. Get the truck table from Krish, and photos of the COF and blower labels.
+8. Confirm roles with Krish, then share and publish (see the access guide).
+9. Add a photo strip to the review screen.
+10. Krish's remaining meeting items: Trade Issue email (total vs actual quantity), Fleet Checklist to Excel/MEX email.
+11. Decide whether the fleet checklist and declaration need to work offline too.
+12. Rerun `create_trucks_list.js` (new due-date columns, Reviewers get edit) and have the office fill in the due dates.
+
+## Update 29 Nov 2026: removed checklist columns deleted
+
+- Submits failed with "An entry is required…" on hidden columns still marked required in SharePoint (Underneath greasing done, then PTO `field_8`).
+- The user deleted the Fleet Checklist columns of the 10 removed items: `field_8` PTO, `field_12` Battery isolator, `field_20` Truck and bin cables, `field_38` PPE, `field_41` Torch, `field_42` Raincoat and helmet, `field_45` Braking angle blocks, `field_47` Money bag, `field_48` Money box, `CabGlassPassenger`. Their past answers went with them. The removals themselves came from the 23 Nov meeting, Krish's 24 Nov email and the 24 Nov reviewed wording document; none of them asked for the columns to be deleted, so confirm the list with Krish in the wording session.
+- The items stay hidden in `scripts/checklist_items.json` (notes say the column is gone) and are out of `create_checklist_v2_columns.js`. Bringing one back means re-creating its column first.
