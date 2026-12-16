@@ -4,7 +4,7 @@ Screens:
       Fill: =RGBA(243, 246, 246, 1)
       LoadingSpinnerColor: =RGBA(8, 144, 144, 1)
       OnVisible: |-
-        =Set(varAppVersion, "14 Dec 2026");  // App version: bump on every Publish (shown at the bottom of Home by lblHomeVersion)
+        =Set(varAppVersion, "16 Dec 2026");  // App version: bump on every Publish (shown at the bottom of Home by lblHomeVersion)
         If(Connection.Connected,
             With({u:LookUp('GF Fleet Checklist App Users', UserEmail = Lower(User().Email))},
                 Set(varRole, If(!IsBlank(u) && u.ActiveYN, u.AppRole.Value, "None")));

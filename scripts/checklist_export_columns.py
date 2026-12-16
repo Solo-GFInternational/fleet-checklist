@@ -23,8 +23,7 @@ HEADER_FIELDS = ('field_1', 'field_2', 'field_3')       # Truck number, Driver n
 OTHER_COMMENTS = 'field_51'
 SIGNOFF = [
     {'header': 'Approval For Delivery', 'kind': 'choice', 'field': 'field_52'},
-    # "Other" (14 Dec 2026) is shown with its details: "Other: <SendForRepairsOther>"
-    {'header': 'Send For Repairs', 'kind': 'choiceOther', 'field': 'field_53', 'other': 'SendForRepairsOther'},
+    {'header': 'Send For Repairs', 'kind': 'choice', 'field': 'field_53'},
     {'header': 'Date Of Declaration', 'kind': 'date', 'field': 'field_55'},
     {'header': 'Manager Name', 'kind': 'text', 'field': 'field_54'},
 ]

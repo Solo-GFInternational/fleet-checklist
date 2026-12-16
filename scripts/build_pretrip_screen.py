@@ -935,14 +935,11 @@ class Builder:
         return '\n'.join([
             'If(IsBlank(DataCardValue1.Selected.Value) || IsBlank(DataCardValue2.Selected.Value),',
             '    Set(varPopup, {Kind: "Warning", Msg: "Choose Approval For Delivery and Send For Repairs first.", Detail: ""}),',
-            '    DataCardValue2.Selected.Value = "Other" && IsBlank(Trim(txtSendForRepairsOther.Text)),',
-            '    Set(varPopup, {Kind: "Warning", Msg: "You chose Other for Send For Repairs: type the details first.", Detail: ""}),',
             *checks,
             '    IfError(',
             "        Patch('Fleet Checklist', LookUp('Fleet Checklist', ID = varCheck.ID), {",
             '            field_52: DataCardValue1.Selected,',
             '            field_53: DataCardValue2.Selected,',
-            '            SendForRepairsOther: If(DataCardValue2.Selected.Value = "Other", Trim(txtSendForRepairsOther.Text), ""),',
             '            field_54: Coalesce(DataCardValue3.Text, User().FullName),',
             '            field_55: Coalesce(DataCardValue4.SelectedDate, Today())',
             '        });',
@@ -2326,37 +2323,6 @@ T_SIGNOFF = r'''            - crdApproval:
                         Width: =30
                         Wrap: =false
                         Y: =DataCardKey2.Y
-                  - txtSendForRepairsOther:
-                      Control: Classic/TextInput@2.3.2
-                      Properties:
-                        Mode: =TextMode.MultiLine
-                        BorderColor: =If(IsBlank(Trim(Self.Text)) && Self.DisplayMode = DisplayMode.Edit, RGBA(196, 49, 75, 1), RGBA(208, 216, 218, 1))
-                        Color: =RGBA(31, 41, 51, 1)
-                        Default: =ThisItem.SendForRepairsOther
-                        DisabledBorderColor: =RGBA(0, 0, 0, 0)
-                        DisabledColor: =RGBA(161, 159, 157, 1)
-                        DisabledFill: =RGBA(242, 242, 241, 0)
-                        DisplayMode: =Parent.DisplayMode
-                        Font: =Font.'Segoe UI'
-                        Height: =80
-                        HintText: ="Give details (needed for Other)"
-                        HoverBorderColor: =RGBA(8, 144, 144, 1)
-                        HoverColor: =RGBA(50, 49, 48, 1)
-                        HoverFill: =RGBA(255, 255, 255, 1)
-                        PaddingLeft: =5
-                        PressedBorderColor: =RGBA(8, 144, 144, 1)
-                        PressedColor: =RGBA(50, 49, 48, 1)
-                        PressedFill: =RGBA(255, 255, 255, 1)
-                        RadiusBottomLeft: =8
-                        RadiusBottomRight: =8
-                        RadiusTopLeft: =8
-                        RadiusTopRight: =8
-                        Size: =15
-                        Tooltip: ="Details for Other"
-                        Visible: =DataCardValue2.Selected.Value = "Other"
-                        Width: =Parent.Width - 60
-                        X: =30
-                        Y: =ErrorMessage2.Y + ErrorMessage2.Height + 4
             - crdDeclarationDate:
                 Control: TypedDataCard@1.0.7
                 Variant: ClassicDateEdit

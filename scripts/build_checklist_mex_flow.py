@@ -33,7 +33,7 @@ Steps the package adds or changes (in run order):
   Defect_rows          Select: one red table row (item, driver's comment) per item answered No
   Defects_html         Compose: "Defects: N" + the red table, or a green "No defects" line,
                        plus the driver's remarks when there are any
-  Send_for_repairs_text  Compose: the Send For Repairs value, "Other: <details>" for Other
+  Send_for_repairs_text  Compose: the Send For Repairs value, "Other: <details>" for Other (only for a choiceOther column; none since 16 Dec 2026)
   Checklist_row        Compose: the CSV row, columns as above
   Create_CSV_table     the attachment
   Excel_row            Compose: the same row as a {header: value} object, ready for a manual

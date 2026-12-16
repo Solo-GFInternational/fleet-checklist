@@ -5696,7 +5696,7 @@ Screens:
                         PaddingTop: =0
                         Size: =14
                         Text: |-
-                          ="5.  Choose Approval for Delivery and Send for Repairs. If you choose Other for Send for Repairs, type the details in the box that appears. Check the date and your name."
+                          ="5.  Choose Approval for Delivery and Send for Repairs. Check the date and your name."
                         Wrap: =true
                   - lblHelpReviewChecksB7:
                       Control: Label@2.5.1

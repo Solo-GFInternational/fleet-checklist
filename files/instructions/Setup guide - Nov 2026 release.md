@@ -475,41 +475,40 @@ As the driver types an Area or a Destination, the run sheet lists places already
 **To add new places later:** run the script again (dry run first) and paste the new lines into App → Formulas, then publish. Once a month is plenty. In between, a place a driver types for the first time is kept on their phone and suggested to them again, and the next script run adds it for everyone.
 
 
-### 3.2 Send for Repairs: "Other" with details (14 Dec 2026)
+### 3.2 Send for Repairs: three new choices (16 Dec 2026)
 
-Pawan asked for a third choice on the reviewer's **Send for Repairs** drop-down: **Other**, with a box for the details. The box shows only when Other is chosen, and the sign-off can't be saved until it's filled in. The checklist email then shows "Other: <details>" wherever it showed Send / Don't Send.
+Pawan's final wording for the reviewer's **Send for Repairs** drop-down is three choices: **Send immediately**, **Send within a week**, **No repairs needed**. There is no details box. (This replaces the 14 Dec "Other + details" design. If you already did any of its steps, the "Undo" steps below take them out.)
+
+The app reads the choices from SharePoint, and the email shows whatever was chosen, so the change is in SharePoint; the app screens only lose the details box.
 
 **A. SharePoint (by hand, Fleet Checklist list)**
 
-- [ ] **1.** List settings → **Send for Repairs** column → **Type each choice on a separate line**: add `Other` under Send and Don't Send → **OK**. (The app reads the choices from SharePoint, so this is all the drop-down needs.)
-- [ ] **2.** **Create column** → name it exactly `SendForRepairsOther` (no spaces: this becomes the internal name the app and flow use) → type **Multiple lines of text**, **Plain text** → *Require that this column contains information* **No** → **OK**.
-- [ ] **3.** Open the new column again and rename it to `Send for Repairs - details`. Only the display name changes; the internal name stays `SendForRepairsOther`.
-
-**B. Fleet Checklist Submission flow (by hand)**
-
-- [ ] **4.** Power Automate → **Fleet Checklist Submission** → **Edit**.
-- [ ] **5.** Find **Checklist_row** (it's after Defects_html). Click **+** just above it → **Compose**, rename it `Send_for_repairs_text`. Inputs, as an expression (**fx**), with straight quotes:
+- [ ] **1.** List settings → **Send for Repairs** column → **Type each choice on a separate line**: replace the lines with exactly
 
   ```text
-  if(equals(triggerOutputs()?['body/field_53/Value'], 'Other'), concat('Other: ', trim(coalesce(triggerOutputs()?['body/SendForRepairsOther'], ''))), coalesce(triggerOutputs()?['body/field_53/Value'], ''))
+  Send immediately
+  Send within a week
+  No repairs needed
   ```
 
-- [ ] **6.** Open **Checklist_row**. Find the line `"Send For Repairs": "…"`. Delete the token or text between its quotes, and in its place pick **Outputs** under *Send_for_repairs_text* from dynamic content. If you'd rather type it, the value is `@{outputs('Send_for_repairs_text')}`. Leave every other line as it is. The Excel row (`Excel_row`) is built from this step, so the .xlsx picks it up too; the template doesn't change.
-- [ ] **7.** Open **Send an email (V2)** (or *Send an email from a shared mailbox (V2)*) → **Body**. In the details table, find the **Send for repairs** row. Its value is a token (*Send for Repairs Value*, or `triggerOutputs()?['body/field_53/Value']` in code view). Delete it and pick **Outputs** under *Send_for_repairs_text*.
-- [ ] **8.** **Save**. The checker should show no errors. If it says Send_for_repairs_text can't be found, it was added below Checklist_row: drag it above.
+  → **Default value**: clear it (leave blank, so nothing is pre-chosen) → *Allow 'Fill-in' choices* **No** → **OK**.
+- [ ] **2.** Old rows keep "Send" / "Don't Send". They still show in the list and in old emails, but the app's drop-down shows them blank when reopened. Optional: in the list's **Edit in grid view**, change them to the new wording (do it on rows already emailed only, or the edit may trigger the Fleet Checklist Submission flow again).
+- [ ] **3.** Undo (only if done on 14 Dec): if you created `SendForRepairsOther` / *Send for Repairs - details*, delete that column (Column settings → **Delete**). If you added `Other` to the choices, step 1 already removed it.
 
-`scripts/build_checklist_mex_flow.py` builds the same thing, so the flow can still be exported and rebuilt later.
+**B. Fleet Checklist Submission flow**
+
+- [ ] **4.** Nothing to change if you didn't do the 14 Dec steps: the row and the email use `field_53/Value` directly.
+- [ ] **5.** Undo (only if done on 14 Dec): **Edit** the flow. In **Checklist_row**, set the `"Send For Repairs"` value back to the *Send for Repairs Value* token (or `@{triggerOutputs()?['body/field_53/Value']}`). In the email **Body**, do the same in the **Send for repairs** row. Then delete the **Send_for_repairs_text** Compose (⋯ → **Delete**) and **Save**. Do the column delete in step 3 only **after** this save, or the flow will fail on the missing column.
 
 **C. Power Apps**
 
-- [ ] **9.** Studio → **Data** → **Fleet Checklist** → **⋯** → **Refresh** (so the app sees `SendForRepairsOther`).
-- [ ] **10.** Paste `screens/scrPreTrip.txt` (generated) and `screens/scrHelp.txt`, then **Save** and **Publish**, with the app version set to the publish date.
+- [ ] **6.** Studio → **Data** → **Fleet Checklist** → **⋯** → **Refresh** (picks up the new choices, and the removed column if any).
+- [ ] **7.** Paste `screens/scrPreTrip.txt` (generated; the details box is gone) and `screens/scrHelp.txt`. Formula checker: no errors. Bump the app version, **Save** and **Publish**.
 
 **D. Test**
 
-- [ ] **11.** As a reviewer, open a checklist and choose **Send for Repairs = Other**. A details box appears, and **Save sign-off** asks for details until it has some. Save with details.
-- [ ] **12.** The Fleet Checklist row has **Send for Repairs** = Other and **Send for Repairs - details** filled in. The checklist email shows "Other: <your details>" in the *Send for repairs* row, and in the Send For Repairs column of the CSV and .xlsx.
-- [ ] **13.** Sign off another checklist with **Send**: the email shows "Send", and the details column stays blank.
+- [ ] **8.** As a reviewer, open a checklist: Send for Repairs lists the three choices, nothing pre-chosen, no details box. Save sign-off asks for a choice if none is picked.
+- [ ] **9.** Sign off with **Send within a week**: the Fleet Checklist row, the email's *Send for repairs* row, and the CSV / .xlsx all show "Send within a week".
 
 ---
 
